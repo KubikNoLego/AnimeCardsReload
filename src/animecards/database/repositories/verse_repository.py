@@ -1,0 +1,41 @@
+from sqlalchemy import update
+
+from ..models import Verse
+
+from .base import Repository
+
+
+class VerseRepository(Repository):
+    model = Verse
+
+    async def find_by_id(self, verse_id: int) -> Verse | None:
+        verses = await self.filter(self.model.id == verse_id)
+        return verses[0] if verses else None
+
+    async def find_by_name(self, name: str) -> Verse | None:
+        verses = await self.filter(self.model.name == name)
+        return verses[0] if verses else None
+
+    async def find_daily(self) -> list[Verse]:
+        return await self.filter(self.model.daily == True)
+
+    async def create_verse(self, name: str, daily: bool = False) -> Verse:
+        verse = self.model(name=name, daily=daily)
+        self.session.add(verse)
+        await self.session.flush()
+        return verse
+
+    async def set_daily(self, verse_id: int, daily: bool) -> bool:
+        stmt = (
+            update(self.model)
+            .where(self.model.id == verse_id)
+            .values(daily=daily)
+            .returning(self.model.daily)
+        )
+        result = await self.session.execute(stmt)
+        current = result.scalar_one_or_none()
+
+        if current is None:
+            raise LookupError(f"Вселенная с id={verse_id} не найдена")
+
+        return current

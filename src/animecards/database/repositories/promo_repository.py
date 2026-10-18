@@ -1,0 +1,89 @@
+import logging
+from datetime import datetime, timezone
+
+from sqlalchemy import select, update
+
+from ..models import Promo, PromoUsers
+
+from .base import Repository
+
+logger = logging.getLogger(__name__)
+
+class PromoRepository(Repository):
+    model = Promo
+
+    async def find_by_id(self, promo_id: int) -> Promo | None:
+        promos = await self.filter(self.model.id == promo_id)
+        return promos[0] if promos else None
+
+    async def find_by_code(self, promocode: str) -> Promo | None:
+        promos = await self.filter(self.model.promocode == promocode)
+        return promos[0] if promos else None
+
+    async def create_promo(
+        self,
+        promocode: str,
+        reward: dict,
+        max_uses: int | None = None,
+        expire_at: datetime | None = None,
+    ) -> Promo:
+        promo = self.model(
+            promocode=promocode,
+            reward=reward,
+            max_uses=max_uses,
+            current_users=0,
+            expire_at=expire_at,
+        )
+        self.session.add(promo)
+        await self.session.flush()
+        logger.info("Создан промокод: code=%r reward=%r max_uses=%r", promocode, reward, max_uses)
+        return promo
+
+    async def use_promo(self, promo_id: int, user_id: int) -> PromoUsers:
+        stmt = select(PromoUsers).where(
+            PromoUsers.user_id == user_id,
+            PromoUsers.promo_id == promo_id,
+        )
+        result = await self.session.execute(stmt)
+
+        if result.scalar_one_or_none() is not None:
+            logger.warning("Использование промокода: промокод уже использован пользователем id=%s promo=%s", user_id, promo_id)
+            raise ValueError(
+                f"Промокод с id={promo_id} "
+                f"уже использован пользователем с id={user_id}"
+            )
+
+        promos = await self.filter(self.model.id == promo_id)
+        promo = promos[0] if promos else None
+
+        if promo is None:
+            logger.warning("Использование промокода: промокод не найден id=%s", promo_id)
+            raise LookupError(f"Промокод с id={promo_id} не найден")
+
+        if promo.is_expired:
+            logger.warning("Использование промокода: промокод истёк id=%s", promo_id)
+            raise ValueError(f"Промокод с id={promo_id} истёк")
+
+        if promo.is_limit_reached:
+            raise ValueError(f"Лимит использований промокода с id={promo_id} исчерпан")
+
+        entry = PromoUsers(
+            user_id=user_id,
+            promo_id=promo_id,
+            used_at=datetime.now(timezone.utc),
+        )
+        self.session.add(entry)
+
+        stmt = (
+            update(self.model)
+            .where(self.model.id == promo_id)
+            .values(current_users=self.model.current_users + 1)
+        )
+        await self.session.execute(stmt)
+        await self.session.flush()
+        return entry
+
+    async def find_user_promos(self, user_id: int) -> list[PromoUsers]:
+        stmt = select(PromoUsers).where(PromoUsers.user_id == user_id)
+        result = await self.session.execute(stmt)
+        return list(result.scalars().all())

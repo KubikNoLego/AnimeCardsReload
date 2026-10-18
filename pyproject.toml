@@ -1,0 +1,23 @@
+[project]
+name = "animecards"
+version = "0.1.0"
+description = "Add your description here"
+readme = "README.md"
+authors = [{ name = "KubikNoLego", email = "originallikitun@gmail.com" }]
+requires-python = ">=3.14"
+dependencies = [
+    "aiogram",
+    "aiosqlite>=0.22.1",
+    "fastapi",
+    "httpx>=0.28.1",
+    "pydantic-settings",
+    "sqlalchemy[asyncio]",
+    "uvicorn",
+]
+
+[project.scripts]
+animecards = "animecards:main"
+
+[build-system]
+requires = ["uv_build>=0.12.15,<0.13.0"]
+build-backend = "uv_build"

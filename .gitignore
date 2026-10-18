@@ -218,3 +218,12 @@ __marimo__/
 
 # Streamlit
 .streamlit/secrets.toml
+
+# --- AnimeCards ---
+# Базы данных
+test.db
+*.sqlite3
+
+# Логи
+src/logs/
+*.log
