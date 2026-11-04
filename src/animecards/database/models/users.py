@@ -30,7 +30,7 @@ class User(Base):
     username: Mapped[str | None] = mapped_column(String(32), default=None)
     name: Mapped[str]
 
-    last_open_at: Mapped[datetime | None] = mapped_column(
+    next_open_at: Mapped[datetime | None] = mapped_column(
         DateTime(timezone=True), nullable=True
     )
 

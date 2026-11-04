@@ -1,8 +1,9 @@
 import logging
-from sqlalchemy import update
+
+from sqlalchemy import select
+from sqlalchemy.orm import selectinload
 
 from ..models import Card
-from ..models.enums import CardType
 
 from .base import Repository
 
@@ -21,7 +22,7 @@ class CardRepository(Repository):
         return cards[0] if cards else None
 
     async def find_droppable(self) -> list[Card]:
-        return await self.filter(self.model.droppable == True)  # noqa: E712
+        return await self.filter(self.model.droppable == True)
 
     async def find_by_verse(self, verse_id: int) -> list[Card]:
         return await self.filter(self.model.verse_id == verse_id)
@@ -29,48 +30,61 @@ class CardRepository(Repository):
     async def find_by_rarity(self, rarity_id: int) -> list[Card]:
         return await self.filter(self.model.rarity_id == rarity_id)
 
-    async def create_card(
+    async def search(
         self,
-        name: str,
-        value: int,
-        verse_id: int,
-        rarity_id: int,
-        icon: str,
-        shiny_icon: str | None = None,
-        droppable: bool = True,
-        card_type: CardType = CardType.STANDARD,
-    ) -> Card:
-        if value < 0:
-            raise ValueError("Ценность карты не может быть отрицательной")
-
-        card = self.model(
-            name=name,
-            value=value,
-            verse_id=verse_id,
-            rarity_id=rarity_id,
-            icon=icon,
-            shiny_icon=shiny_icon,
-            droppable=droppable,
-            card_type=card_type,
-        )
-        self.session.add(card)
-        await self.session.flush()
-        logger.info("Создана карта: id=%s name=%r value=%s rarity_id=%s", card.id, name, value, rarity_id)
-        return card
-
-    async def set_droppable(self, card_id: int, droppable: bool) -> bool:
+        name: str | None = None,
+        verse_id: int | None = None,
+        rarity_id: int | None = None,
+        offset: int = 0,
+        limit: int = 30,
+    ) -> list[Card]:
+        """Универсальный поиск карт по имени/вселенной/редкости с пагинацией."""
         stmt = (
-            update(self.model)
-            .where(self.model.id == card_id)
-            .values(droppable=droppable)
-            .returning(self.model.droppable)
+            select(self.model)
+            .options(
+                selectinload(self.model.verse),
+                selectinload(self.model.rarity),
+            )
+            .order_by(self.model.id)
+            .offset(max(offset, 0))
+            .limit(min(max(limit, 1), 100))
+        )
+        conditions = []
+        if name:
+            q = name.strip()
+            if q:
+                conditions.append(self.model.name.ilike(f"%{q}%"))
+        if verse_id is not None:
+            conditions.append(self.model.verse_id == verse_id)
+        if rarity_id is not None:
+            conditions.append(self.model.rarity_id == rarity_id)
+        if conditions:
+            stmt = stmt.where(*conditions)
+        result = await self.session.execute(stmt)
+        return list(result.scalars().all())
+
+    async def list_all(self) -> list[Card]:
+        stmt = (
+            select(self.model)
+            .options(
+                selectinload(self.model.verse),
+                selectinload(self.model.rarity),
+            )
+            .order_by(self.model.id)
         )
         result = await self.session.execute(stmt)
-        current = result.scalar_one_or_none()
+        return list(result.scalars().all())
 
-        if current is None:
-            logger.warning("Изменение droppable: карта не найдена id=%s", card_id)
-            raise LookupError(f"Карта с id={card_id} не найдена")
-
-        logger.info("Обновление droppable карты: id=%s droppable=%s", card_id, droppable)
-        return current
+    async def list_page(self, offset: int = 0, limit: int = 30) -> list[Card]:
+        stmt = (
+            select(self.model)
+            .options(
+                selectinload(self.model.verse),
+                selectinload(self.model.rarity),
+            )
+            .order_by(self.model.id)
+            .offset(offset)
+            .limit(limit)
+        )
+        result = await self.session.execute(stmt)
+        return list(result.scalars().all())

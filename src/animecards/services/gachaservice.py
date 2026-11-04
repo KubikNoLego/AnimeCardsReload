@@ -4,6 +4,7 @@ import random
 
 from sqlalchemy.ext.asyncio import AsyncSession
 
+from animecards.services import UserService
 from animecards.services.abstract import Service
 from animecards.database.models.banners import Banner, BannerPity
 from animecards.database.models.cards import Card, Rarity, UserCards
@@ -12,7 +13,7 @@ from animecards.database.models.users import User
 from animecards.database.repositories import (BannerPityRepository, BannerRepository,
                                             CardRepository, UserCardsRepository,
                                             UserRepository)
-from animecards.config_reader import config
+from animecards.backend.config_reader import config
 from animecards.database.repositories.rarity_repository import RarityRepository
 from animecards.database.repositories.season_repository import SeasonRepository, UserSeasonRepository
 
@@ -61,9 +62,8 @@ class GachaService(Service):
                 await self._grant_cards(session, user, [(card, shiny)])
                 awarded = await self._award_yens(session, user, card, shiny)
 
-                await UserRepository(session).update_last_open(
-                    user_id, datetime.now(timezone.utc)
-                )
+                user_service = UserService(self.sessionmaker)
+                await user_service.update_last_open(user_id, datetime.now(timezone.utc))
 
                 logger.info(
                     "Стандартное открытие: user=%s card=%s (%s) shiny=%s йен=%s",

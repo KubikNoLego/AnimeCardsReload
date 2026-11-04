@@ -1,0 +1,352 @@
+@use "./_varibles.scss" as *;
+
+/* ============================================
+   Preview карты
+   ============================================ */
+
+.preview {
+    position: fixed;
+    inset: 0;
+    z-index: 100;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    padding: 40px 20px;
+    box-sizing: border-box;
+    background: rgba(0, 0, 0, 0.7);
+    backdrop-filter: blur(8px);
+    -webkit-backdrop-filter: blur(8px);
+    animation: previewFadeIn 0.3s ease;
+}
+
+.preview__close {
+    position: absolute;
+    top: 20px;
+    right: 24px;
+    width: 44px;
+    height: 44px;
+    border-radius: 50%;
+    border: 1px solid $border;
+    background: $bg-card;
+    color: $text-main;
+    font-size: 24px;
+    font-weight: bold;
+    cursor: pointer;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    line-height: 1;
+    z-index: 3;
+    transition: transform $transition-fast, background $transition-fast;
+
+    &:hover {
+        background: $accent;
+        color: $bg-main;
+        transform: rotate(90deg);
+    }
+}
+
+.preview__card {
+    position: relative;
+    width: 100%;
+    max-width: 760px;
+    max-height: 90vh;
+    overflow: hidden;
+    border-radius: $card-radius;
+    border: 2px solid rgba(255, 255, 255, 0.15);
+    box-shadow: 0 20px 60px rgba(0, 0, 0, 0.6);
+    background: $bg-card;
+    animation: previewSlideUp 0.35s ease;
+    display: flex;
+    flex-direction: row;
+    gap: 0;
+}
+
+.animated-background {
+    position: fixed;
+    inset: 0;
+    z-index: -1;
+    pointer-events: none;
+
+    background: linear-gradient(-45deg,
+            #0b0d17,
+            #11172b,
+            #17112b,
+            #0b1320);
+    background-size: 400% 400%;
+
+    animation: gradient-move 18s ease infinite;
+}
+
+@keyframes gradient-move {
+    0% {
+        background-position: 0% 50%;
+    }
+
+    50% {
+        background-position: 100% 50%;
+    }
+
+    100% {
+        background-position: 0% 50%;
+    }
+}
+
+.preview__image {
+    position: relative;
+    width: 45%;
+    max-width: 340px;
+    height: auto;
+    min-height: 300px;
+    max-height: 90vh;
+    overflow: hidden;
+    border-top-left-radius: 15px;
+    border-bottom-left-radius: 3px;
+    border-top-right-radius: 0;
+    border-bottom-right-radius: 0;
+    background: transparent;
+    flex-shrink: 0;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    padding: 10px;
+
+    img {
+        display: block;
+        border-radius: $card-radius;
+        width: auto;
+        height: auto;
+        max-width: 100%;
+        max-height: 100%;
+        object-fit: contain;
+        margin: auto;
+    }
+}
+
+.preview__shiny {
+    position: absolute;
+    top: 12px;
+    left: 12px;
+    padding: 6px 12px;
+    border-radius: 20px;
+    background: rgba(0, 0, 0, 0.6);
+    color: $accent;
+    font-family: $font-title;
+    font-size: 14px;
+    font-weight: 900;
+    text-transform: uppercase;
+    letter-spacing: 1px;
+    border: 1px solid $accent;
+    text-shadow: 0 0 10px $accent;
+    box-shadow: 0 0 15px $accent-glow;
+    animation: shinyPulse 2s ease-in-out infinite;
+    z-index: 2;
+}
+
+.preview__info {
+    padding: 28px 32px;
+    flex: 1;
+    min-width: 0;
+    display: flex;
+    flex-direction: column;
+    gap: 12px;
+    justify-content: center;
+    overflow-y: auto;
+    max-height: 90vh;
+}
+
+.preview__name {
+    margin: 0;
+    font-size: clamp(24px, 4vw, 32px);
+    font-weight: 900;
+    font-family: $font-title;
+    color: $text-main;
+    text-transform: uppercase;
+    letter-spacing: 2px;
+    text-shadow: 0 0 20px rgba(0, 0, 0, 0.8);
+    line-height: 1.1;
+    overflow-wrap: normal;
+    word-break: keep-all;
+}
+
+.preview__verse {
+    margin: 0;
+    font-size: 18px;
+    font-family: $font-body;
+    color: $text-muted;
+    text-shadow: 0 0 15px rgba(0, 0, 0, 0.8);
+    line-height: 1.3;
+    overflow-wrap: normal;
+}
+
+.preview__stats {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 10px;
+    margin-top: 4px;
+}
+
+.preview__rarity {
+    padding: 6px 14px;
+    border-radius: 20px;
+    border: 1px solid $accent;
+    background: rgba(255, 212, 90, 0.12);
+    color: $accent;
+    font-family: $font-title;
+    font-size: 13px;
+    font-weight: 900;
+    text-transform: uppercase;
+    letter-spacing: 1px;
+    text-shadow: 0 0 10px $accent-glow;
+    box-shadow: 0 0 12px $accent-glow;
+}
+
+.preview__value {
+    padding: 6px 14px;
+    border-radius: 20px;
+    border: 1px solid $border;
+    background: $bg-input;
+    color: $text-main;
+    font-family: $font-title;
+    font-size: 14px;
+    font-weight: 900;
+    letter-spacing: 1px;
+    text-shadow: 0 0 10px rgba(0, 0, 0, 0.8);
+}
+
+/* ============================================
+   Breakpoints
+   ============================================ */
+
+/* Мобильный — картинка и информация один под другим */
+@media (max-width: $bp-mobile) {
+    .preview {
+        padding: 64px 12px 12px;
+        align-items: flex-start;
+        overflow-y: auto;
+        -webkit-overflow-scrolling: touch;
+    }
+
+    .preview__close {
+        top: 12px;
+        right: 12px;
+        width: 36px;
+        height: 36px;
+        font-size: 20px;
+    }
+
+    .preview__card {
+        flex-direction: column;
+        max-height: none;
+    }
+
+    .preview__image {
+        width: 100%;
+        max-width: none;
+        max-height: none;
+        min-height: 0;
+        // Углы явно (см. комментарий у .preview__image выше):
+        // сверху 15px/3px, снизу — 0.
+        border-top-left-radius: 15px;
+        border-top-right-radius: 3px;
+        border-bottom-right-radius: 0;
+        border-bottom-left-radius: 0;
+
+        img {
+            max-height: 50vh;
+        }
+    }
+
+    .preview__info {
+        padding: 16px 20px;
+        max-height: none;
+        overflow-y: visible;
+        justify-content: flex-start;
+    }
+
+    .preview__name {
+        font-size: clamp(20px, 7vw, 26px);
+        letter-spacing: 1px;
+    }
+
+    .preview__verse {
+        font-size: 16px;
+    }
+
+    .preview__stats {
+        gap: 8px;
+        margin-top: 2px;
+    }
+
+    .preview__rarity,
+    .preview__value {
+        padding: 5px 12px;
+        font-size: 12px;
+    }
+}
+
+/* Планшет — промежуточный вариант */
+@media (min-width: $bp-mobile) and (max-width: 1024px) {
+    .preview__card {
+        max-width: 600px;
+    }
+
+    .preview__image {
+        width: 40%;
+        max-width: 260px;
+        min-height: 260px;
+    }
+
+    .preview__info {
+        padding: 24px;
+    }
+}
+
+/* Большие экраны — компенсируем узкое окно */
+@media (min-width: 1025px) and (max-width: 1180px) {
+    .preview__image {
+        width: 40%;
+        max-width: 280px;
+    }
+}
+
+/* ============================================
+   Animations
+   ============================================ */
+
+@keyframes previewFadeIn {
+    from {
+        opacity: 0;
+    }
+
+    to {
+        opacity: 1;
+    }
+}
+
+@keyframes previewSlideUp {
+    from {
+        opacity: 0;
+        transform: translateY(20px);
+    }
+
+    to {
+        opacity: 1;
+        transform: translateY(0);
+    }
+}
+
+@keyframes shinyPulse {
+
+    0%,
+    100% {
+        opacity: 1;
+        box-shadow: 0 0 15px $accent-glow;
+    }
+
+    50% {
+        opacity: 0.8;
+        box-shadow: 0 0 25px $accent-glow;
+    }
+}

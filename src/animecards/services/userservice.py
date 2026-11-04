@@ -1,9 +1,10 @@
 import logging
-from datetime import datetime
+from datetime import datetime, timezone
 
+from sqlalchemy import update
 from sqlalchemy.ext.asyncio import AsyncSession
 
-from animecards.database.models import User
+from animecards.database.models import Profile, User
 from animecards.database.repositories import UserRepository
 
 from .abstract import Service
@@ -28,23 +29,127 @@ class UserService(Service):
 
             if not user:
                 logger.info("Создание пользователя: id=%s username=%r name=%r", user_id, username, name)
-                await repo.create_user(user_id, username, name)
+                user = self._create_user(session, user_id, username, name)
+                session.add(user)
+                await session.flush()
             else:
                 logger.debug("Обновление пользователя: id=%s username=%r name=%r", user_id, username, name)
-            await repo.update_user(user_id, username, name)
+                await self._update_user(session, user_id, username, name)
+
+    @staticmethod
+    def _create_user(
+        session: AsyncSession, user_id: int, username: str | None, name: str
+    ) -> User:
+        user = User(
+            id=user_id,
+            username=username,
+            name=name,
+            profile=Profile(
+                joined=datetime.now(timezone.utc),
+            ),
+        )
+        logger.info("Создан пользователь: id=%s username=%r name=%r", user_id, username, name)
+        return user
+
+    @staticmethod
+    async def _update_user(
+        session: AsyncSession, user_id: int, username: str | None, name: str
+    ) -> User:
+        stmt = (
+            update(User)
+            .where(User.id == user_id)
+            .values(username=username, name=name)
+            .returning(User)
+        )
+        result = await session.execute(stmt)
+        user = result.scalar_one_or_none()
+
+        if user is None:
+            logger.warning("Обновление пользователя: пользователь не найден id=%s", user_id)
+            raise LookupError(f"Пользователь с id={user_id} не найден")
+
+        logger.info("Обновлен пользователь: id=%s username=%r name=%r", user_id, username, name)
+        return user
 
     async def add_balance(self, user_id: int, amount: int) -> int:
+        if amount < 0:
+            raise ValueError("Сумма для начисления не может быть отрицательной")
+
         logger.info("Начисление баланса: user=%s amount=%s", user_id, amount)
         async with self.session() as session:
-            return await UserRepository(session).add_balance(user_id, amount)
+            stmt = (
+                update(User)
+                .where(User.id == user_id)
+                .values(balance=User.balance + amount)
+                .returning(User.balance)
+            )
+            result = await session.execute(stmt)
+            balance = result.scalar_one_or_none()
+
+            if balance is None:
+                logger.warning("Начисление баланса: пользователь не найден id=%s", user_id)
+                raise LookupError(f"Пользователь с id={user_id} не найден")
+
+            return balance
 
     async def remove_balance(self, user_id: int, amount: int) -> int:
+        if amount < 0:
+            raise ValueError("Сумма для списания не может быть отрицательной")
+
         logger.info("Списание баланса: user=%s amount=%s", user_id, amount)
         async with self.session() as session:
-            return await UserRepository(session).remove_balance(user_id, amount)
+            stmt = (
+                update(User)
+                .where(User.id == user_id)
+                .values(balance=User.balance - amount)
+                .returning(User.balance)
+            )
+            result = await session.execute(stmt)
+            balance = result.scalar_one_or_none()
 
-    async def update_last_open(self, user_id: int, time: datetime) -> datetime:
-        logger.info("Обновление last_open для пользователя: user=%s time=%s", user_id, time)
+            if balance is None:
+                logger.warning("Списание баланса: пользователь не найден id=%s", user_id)
+                raise LookupError(f"Пользователь с id={user_id} не найден")
+
+            return balance
+
+    async def update_next_open(self, user_id: int, time: datetime) -> datetime:
+        now = datetime.now(timezone.utc)
+
+        if now < time:
+            raise ValueError("Время не должно быть прошедшим")
+
+        logger.info("Обновление next_open_at для пользователя: user=%s time=%s", user_id, time)
         async with self.session() as session:
-            return await UserRepository(session).update_last_open(user_id, time)
+            stmt = (
+                update(User)
+                .where(User.id == user_id)
+                .values(next_open_at=time)
+                .returning(User.next_open_at)
+            )
+
+            result = await session.execute(stmt)
+            next_open_at = result.scalar_one_or_none()
+
+            if next_open_at is None:
+                logger.warning("Обновление next_open_at: пользователь не найден id=%s", user_id)
+                raise LookupError(f"Пользователь с id={user_id} не найден")
+
+            return next_open_at
+
+    async def create_user(
+        self, user_id: int, username: str | None, name: str
+    ) -> User:
+        async with self.session() as session:
+            user = self._create_user(session, user_id, username, name)
+            session.add(user)
+            await session.flush()
+            logger.info("Создан пользователь: id=%s username=%r name=%r", user_id, username, name)
+            return user
+
+    async def update_user(
+        self, user_id: int, username: str | None, name: str
+    ) -> User:
+        async with self.session() as session:
+            return await self._update_user(session, user_id, username, name)
 

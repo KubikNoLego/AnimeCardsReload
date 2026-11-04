@@ -27,8 +27,9 @@ from datetime import datetime, timezone
 from sqlalchemy import select
 from sqlalchemy.ext.asyncio import AsyncSession
 
+from animecards.services import UserService
 from animecards.services.abstract import Service
-from animecards.config_reader import config
+from animecards.backend.config_reader import config
 from animecards.database.models import (
     BannerCard,
     BannerPity,
@@ -233,7 +234,6 @@ class GachaExampleService(Service):
                     f"Стандартный баннер (id={self.STANDARD_BANNER_ID}) не найден"
                 )
 
-            # Пул: стандартные карты вселенной баннера.
             cards = list(
                 (
                     await session.scalars(
@@ -330,7 +330,8 @@ class GachaExampleService(Service):
             cost = config.game.season_roll_cost * amount
             if user.balance < cost:
                 raise ValueError("Недостаточно йен для открытия")
-            await UserRepository(session).remove_balance(user_id, cost)
+            user_service = UserService(self.sessionmaker)
+            await user_service.remove_balance(user_id, cost)
 
             rarities = {
                 rarity.id: rarity

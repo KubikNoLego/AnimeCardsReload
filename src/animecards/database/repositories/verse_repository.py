@@ -1,4 +1,4 @@
-from sqlalchemy import update
+from sqlalchemy import select, update
 
 from ..models import Verse
 
@@ -18,6 +18,11 @@ class VerseRepository(Repository):
 
     async def find_daily(self) -> list[Verse]:
         return await self.filter(self.model.daily == True)
+
+    async def list_all(self) -> list[Verse]:
+        stmt = select(self.model).order_by(self.model.id)
+        result = await self.session.execute(stmt)
+        return list(result.scalars().all())
 
     async def create_verse(self, name: str, daily: bool = False) -> Verse:
         verse = self.model(name=name, daily=daily)

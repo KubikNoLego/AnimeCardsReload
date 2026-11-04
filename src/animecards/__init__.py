@@ -7,7 +7,7 @@ from aiogram.enums import ParseMode
 from animecards.backend.bot.handlers import setup_routers
 from animecards.backend.bot.utils.dispatcher import setup_dispatcher
 from animecards.backend.bot.utils.logger import setup_logger
-from animecards.config_reader import config
+from animecards.backend.config_reader import config
 from animecards.database.session import create_engine, create_sessionmaker, init_db
 
 
@@ -17,7 +17,7 @@ async def _run() -> None:
     await init_db(engine)
 
     bot = Bot(
-        token=config.bot_token.get_secret_value(),
+        token=config.BOT_TOKEN.get_secret_value(),
         default=DefaultBotProperties(parse_mode=ParseMode.HTML),
     )
     dispatcher = setup_dispatcher(sessionmaker)
@@ -29,5 +29,6 @@ async def _run() -> None:
 
 
 def main() -> None:
+    """Точка входа `uv run animecards` — только Telegram-бот."""
     setup_logger()
     asyncio.run(_run())

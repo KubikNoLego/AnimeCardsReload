@@ -8,6 +8,7 @@ requires-python = ">=3.14"
 dependencies = [
     "aiogram",
     "aiosqlite>=0.22.1",
+    "asyncpg>=0.32.0",
     "fastapi",
     "httpx>=0.28.1",
     "pydantic-settings",
@@ -17,6 +18,7 @@ dependencies = [
 
 [project.scripts]
 animecards = "animecards:main"
+animecards-api = "animecards.backend.app:main"
 
 [build-system]
 requires = ["uv_build>=0.12.15,<0.13.0"]

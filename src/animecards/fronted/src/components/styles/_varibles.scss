@@ -1,0 +1,41 @@
+// ============================================
+// AnimeCardsMiniApp — дизайн-токены (SCSS)
+// ============================================
+
+// Цветовая палитра (в стиле референса)
+$bg-main: #0d0d16;
+$bg-card: linear-gradient(135deg, rgb(30 34 43 / 88%), rgb(12 15 22 / 80%));
+$bg-input: rgba(0, 0, 0, 0.35);
+$text-main: #ffffff;
+$text-muted: #626b78;
+$accent: #ffd45a;
+$accent-glow: rgba(255, 212, 90, 0.4);
+$border: rgba(255, 255, 255, 0.35);
+$border-solid: rgba(255, 255, 255, 1);
+
+// Размеры
+$card-w: 210px;
+$card-h: 300px;
+$card-radius: 15px;
+$gap: 16px;
+$field-min-width: 250px;
+$select-min-width: 160px;
+
+// Шрифты
+$font-title: "Russo One", Haettenschweiler, "Arial Narrow Bold", sans-serif;
+$font-body: "Roboto Condensed", Haettenschweiler, "Arial Narrow Bold", sans-serif;
+
+// Анимации
+$transition-fast: 0.18s ease;
+$transition-base: 0.3s ease;
+
+// Breakpoints
+$bp-mobile: 640px;
+$bp-tablet: 1024px;
+$bp-desktop: 1400px;
+
+// Адаптивная сетка карт (переопределяются в cards.scss по брейкпоинтам)
+$cards-min-mobile: 120px;
+$cards-min-tablet: 160px;
+$cards-min-desktop: 190px;
+$cards-min-wide: 210px;

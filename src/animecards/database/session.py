@@ -10,7 +10,7 @@ from sqlalchemy.ext.asyncio import (
     create_async_engine,
 )
 
-from animecards.config_reader import Config
+from animecards.backend.config_reader import Config
 from .models import Base
 
 
