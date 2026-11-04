@@ -13,7 +13,6 @@ from .trades import Trade
 from .pvp import BattleInventory, PvPSearchQueue
 from .shop import DailyShopPurchase
 from .banners import Banner, BannerCard, BannerPity
-from .backgrounds import Background, UserBackground
 from .seasons import Season
 from .items import Item, ItemUseType, UserItem
 
@@ -53,8 +52,6 @@ __all__ = [
     "Banner",
     "BannerCard",
     "BannerPity",
-    "Background",
-    "UserBackground",
     # Магазин, сезоны и предметы
     "DailyShopPurchase",
     "Season",

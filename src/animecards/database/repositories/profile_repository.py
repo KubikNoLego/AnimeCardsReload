@@ -6,7 +6,6 @@ from datetime import date
 from sqlalchemy import Integer, and_, case, func, or_, select, update
 
 from animecards.database.models import Card, Season, UserCards, UserSeason
-from animecards.database.models.backgrounds import UserBackground
 from animecards.database.models.titles import UserTitle
 from animecards.database.models.users import Profile
 from animecards.database.repositories.base import Repository
@@ -56,33 +55,6 @@ class ProfileRepository(Repository):
 
         logger.info("Установлен титул профилю: user=%s title=%r", user_id, title_id)
         return current_id
-
-    async def set_background(self, user_id: int, background_id: int) -> int:
-        stmt = select(UserBackground.id).where(
-            UserBackground.user_id == user_id,
-            UserBackground.background_id == background_id,
-        )
-        result = await self.session.execute(stmt)
-        if result.scalar_one_or_none() is None:
-            raise LookupError(
-                f"Фон с id={background_id} не принадлежит пользователю с id={user_id}"
-            )
-
-        stmt = (
-            update(self.model)
-            .where(self.model.id == user_id)
-            .values(background_id=background_id)
-            .returning(self.model.background_id)
-        )
-        result = await self.session.execute(stmt)
-        current = result.scalar_one_or_none()
-
-        if current is None:
-            logger.warning("Установка фона: профиль не найден id=%s", user_id)
-            raise LookupError(f"Профиль с id={user_id} не найден")
-
-        logger.info("Установлен фон профилю: user=%s background=%s", user_id, background_id)
-        return current
 
     async def reset_title(self, user_id: int) -> None:
         stmt = (

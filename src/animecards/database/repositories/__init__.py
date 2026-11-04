@@ -1,4 +1,3 @@
-from .background_repository import BackgroundRepository, UserBackgroundRepository
 from .banner_repository import BannerPityRepository, BannerRepository
 from .card_repository import CardRepository
 from .clan_repository import (
@@ -31,8 +30,6 @@ __all__ = [
     "UserCardsRepository",
     "TitleRepository",
     "UserTitleRepository",
-    "BackgroundRepository",
-    "UserBackgroundRepository",
     "BannerRepository",
     "BannerPityRepository",
     "ItemRepository",

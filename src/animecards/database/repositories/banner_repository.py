@@ -23,13 +23,11 @@ class BannerRepository(Repository):
         self,
         name: str,
         image: str | None = None,
-        background_id: int | None = None,
         verse_id: int | None = None,
     ) -> Banner:
         banner = self.model(
             name=name,
             image=image,
-            background_id=background_id,
             verse_id=verse_id,
         )
         self.session.add(banner)

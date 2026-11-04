@@ -9,5 +9,4 @@ ASSETS_DIR = Path(__file__).resolve().parents[2] / "assets"
 
 CARDS_DIR = ASSETS_DIR / "cards"
 BANNERS_DIR = ASSETS_DIR / "banners"
-BACKGROUNDS_DIR = ASSETS_DIR / "backgrounds"
 ITEMS_DIR = ASSETS_DIR / "items"

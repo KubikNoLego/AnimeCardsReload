@@ -110,8 +110,6 @@ class ProfileService(Service):
             <= self._as_aware(user.vip.end_date)
         )
 
-        background = profile.background.image_path if profile.background else None
-
         total = collection.total_cards
         percentage = (collection.owned_unique / total * 100) if total else 0.0
 
@@ -139,7 +137,6 @@ class ProfileService(Service):
             usertitle=usertitle,
             vip=vip,
             **({"avatar": avatar} if avatar else {}),
-            **({"background": background} if background else {}),
             season_title=season_title,
             common_stats=CommonStats(
                 balance=str(user.balance),

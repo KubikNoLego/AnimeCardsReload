@@ -9,7 +9,6 @@ from .base import Base
 from .paths import BANNERS_DIR
 
 if TYPE_CHECKING:
-    from .backgrounds import Background
     from .cards import Card
 
 
@@ -38,13 +37,6 @@ class Banner(Base):
 
     name: Mapped[str] = mapped_column(String(100), nullable=False)
     image: Mapped[str | None] = mapped_column(String, default=None)
-
-    background_id: Mapped[int | None] = mapped_column(
-        ForeignKey("backgrounds.id", ondelete="SET NULL"), default=None
-    )
-    background: Mapped["Background | None"] = relationship(
-        "Background", back_populates="banners", lazy="selectin"
-    )
 
     verse_id: Mapped[int | None] = mapped_column(ForeignKey("verses.id"))
 

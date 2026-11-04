@@ -25,7 +25,6 @@ class ProfileClientRequest(BaseModel):
     username: str
     usertitle: str
     vip: bool
-    background: str = ASSETS_DIR / "backgrounds" / "TracenAcademy.wepb"
     season_title: str
     common_stats: CommonStats
     season_stats: SeasonStats

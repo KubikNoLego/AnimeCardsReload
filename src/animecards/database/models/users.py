@@ -10,7 +10,6 @@ from .base import Base
 from .referrals import Referrals
 
 if TYPE_CHECKING:
-    from .backgrounds import Background, UserBackground
     from .cards import UserCards
     from .clans import Clan, ClanMember
     from .items import Item, UserItem
@@ -86,13 +85,6 @@ class User(Base):
         "UserSeason", back_populates="user"
     )
 
-    backgrounds: Mapped[list["UserBackground"]] = relationship(
-        "UserBackground",
-        back_populates="user",
-        cascade="all, delete-orphan",
-        lazy="selectin",
-    )
-
     @property
     def clan(self) -> "Clan | None":
         return self.clan_member.clan if self.clan_member else None
@@ -147,13 +139,6 @@ class Profile(Base):
     )
     title: Mapped["Title"] = relationship(
         "Title", back_populates="owners", lazy="selectin"
-    )
-
-    background_id: Mapped[int] = mapped_column(
-        ForeignKey("backgrounds.id", ondelete="SET DEFAULT"), default=1
-    )
-    background: Mapped["Background"] = relationship(
-        "Background", back_populates="profiles", lazy="selectin"
     )
 
     joined: Mapped[datetime] = mapped_column(

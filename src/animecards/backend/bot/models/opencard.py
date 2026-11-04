@@ -52,9 +52,6 @@ class OpenCardClientRequest(BaseModel):
     """
 
     user_id: int = Field(exclude=True)
-    background: str = Field(
-        default=str(ASSETS_DIR / "backgrounds" / "TracenAcademy.webp"),
-        description="Фоновое изображение баннера")
     banner_name: str = "Стандартный баннер"
     cards: list[Card]
     rarities: list[Rarity]
