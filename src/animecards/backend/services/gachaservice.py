@@ -4,8 +4,8 @@ import random
 
 from sqlalchemy.ext.asyncio import AsyncSession
 
-from animecards.services import UserService
-from animecards.services.abstract import Service
+from animecards.backend.services import UserService
+from animecards.backend.services.abstract import Service
 from animecards.database.models.banners import Banner, BannerPity
 from animecards.database.models.cards import Card, Rarity, UserCards
 from animecards.database.models.enums import CardType

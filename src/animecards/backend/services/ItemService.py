@@ -19,7 +19,7 @@ import random
 
 from sqlalchemy import select
 
-from animecards.services.abstract import Service
+from animecards.backend.services.abstract import Service
 from animecards.backend.bot.utils.plural import plural
 from animecards.backend.config_reader import config
 from animecards.database.models import UserCards

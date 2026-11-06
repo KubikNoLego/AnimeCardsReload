@@ -1,6 +1,6 @@
 """PvP: очередь поиска соперников и боевые колоды."""
 
-from datetime import datetime
+from datetime import datetime, timezone
 from typing import TYPE_CHECKING
 
 from sqlalchemy import BigInteger, DateTime, ForeignKey, Integer
@@ -25,7 +25,9 @@ class PvPSearchQueue(Base):
     )
     deck_value: Mapped[int] = mapped_column(Integer, nullable=False)
     joined_at: Mapped[datetime] = mapped_column(
-        DateTime(timezone=True), nullable=False, default=datetime.now
+        DateTime(timezone=True),
+        nullable=False,
+        default=lambda: datetime.now(timezone.utc),
     )
 
     user: Mapped["User"] = relationship("User")
@@ -48,19 +50,19 @@ class BattleInventory(Base):
     legend_id: Mapped[int | None] = mapped_column(ForeignKey("cards.id"))
     hrono_id: Mapped[int | None] = mapped_column(ForeignKey("cards.id"))
 
-    common: Mapped["Card"] = relationship(
+    common: Mapped["Card | None"] = relationship(
         "Card", foreign_keys=[common_id], lazy="selectin"
     )
-    uncommon: Mapped["Card"] = relationship(
+    uncommon: Mapped["Card | None"] = relationship(
         "Card", foreign_keys=[uncommon_id], lazy="selectin"
     )
-    mythic: Mapped["Card"] = relationship(
+    mythic: Mapped["Card | None"] = relationship(
         "Card", foreign_keys=[mythic_id], lazy="selectin"
     )
-    legend: Mapped["Card"] = relationship(
+    legend: Mapped["Card | None"] = relationship(
         "Card", foreign_keys=[legend_id], lazy="selectin"
     )
-    hrono: Mapped["Card"] = relationship(
+    hrono: Mapped["Card | None"] = relationship(
         "Card", foreign_keys=[hrono_id], lazy="selectin"
     )
 

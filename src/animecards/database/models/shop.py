@@ -17,6 +17,11 @@ class DailyShopPurchase(Base):
     """Покупка предмета игроком в конкретный день."""
 
     __tablename__ = "daily_shop_purchases"
+    __table_args__ = (
+        UniqueConstraint(
+            "user_id", "item_id", "shop_date", name="uq_daily_shop_user_item_date"
+        ),
+    )
 
     id: Mapped[int] = mapped_column(primary_key=True, autoincrement=True)
 

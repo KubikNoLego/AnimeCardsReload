@@ -137,7 +137,7 @@ class Profile(Base):
     title_id: Mapped[int | None] = mapped_column(
         ForeignKey("titles.id"), default=None
     )
-    title: Mapped["Title"] = relationship(
+    title: Mapped["Title | None"] = relationship(
         "Title", back_populates="owners", lazy="selectin"
     )
 
@@ -156,10 +156,12 @@ class UserSeason(Base):
     __tablename__ = "user_season"
 
     user_id: Mapped[int] = mapped_column(
-        ForeignKey("users.id"), primary_key=True
+        BigInteger,
+        ForeignKey("users.id", ondelete="CASCADE"),
+        primary_key=True,
     )
     season_id: Mapped[int] = mapped_column(
-        ForeignKey("seasons.id"), primary_key=True
+        ForeignKey("seasons.id", ondelete="CASCADE"), primary_key=True
     )
 
     balance: Mapped[int] = mapped_column(Integer, default=0)
@@ -169,4 +171,3 @@ class UserSeason(Base):
 
     user: Mapped["User"] = relationship("User", back_populates="seasons")
     season: Mapped["Season"] = relationship("Season")
-

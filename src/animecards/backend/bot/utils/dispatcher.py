@@ -7,7 +7,9 @@ from aiogram import Dispatcher
 from sqlalchemy.ext.asyncio import AsyncEngine, async_sessionmaker, AsyncSession
 
 from animecards.backend.bot.middlewares import ThrottlingMiddleware, UpdateUserMiddleware
-from animecards.services import CardService, ProfileService, UserService
+from animecards.backend.bot.services import ProfileImageService, ReferralImageService
+from animecards.backend.services import CardService, ReferralService, UserService
+from animecards.backend.services.profileservice import ProfileService
 
 
 logger = logging.getLogger(__name__)
@@ -20,7 +22,12 @@ async def on_startup(
 ) -> None:
     dispatcher["user_service"] = UserService(sessionmaker)
     dispatcher["profile_service"] = ProfileService(sessionmaker)
+    dispatcher["profile_image_service"] = ProfileImageService(sessionmaker)
     dispatcher["card_service"] = CardService(sessionmaker)
+    dispatcher["referral_service"] = ReferralService(sessionmaker)
+    dispatcher["referral_image_service"] = ReferralImageService()
+    dispatcher["sessionmaker"] = sessionmaker
+
 
     logger.info("Бот запущен, фабрика сессий БД инициализирована")
 

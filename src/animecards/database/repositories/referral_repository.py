@@ -20,7 +20,7 @@ class ReferralRepository(Repository):
     async def find_unclaimed(self, user_id: int) -> list[Referrals]:
         return await self.filter(
             self.model.user_id == user_id,
-            self.model.claimed == False,  # noqa: E712
+            self.model.claimed == False
         )
 
     async def create_referral(

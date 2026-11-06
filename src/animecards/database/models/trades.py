@@ -20,10 +20,10 @@ class Trade(Base):
     card_id: Mapped[int | None] = mapped_column(Integer, ForeignKey("cards.id"))
 
     partner_id: Mapped[int | None] = mapped_column(
-        BigInteger, nullable=True, default=None
+        BigInteger, ForeignKey("users.id"), nullable=True, default=None
     )
     partner_card: Mapped[int | None] = mapped_column(
-        Integer, nullable=True, default=None
+        Integer, ForeignKey("cards.id"), nullable=True, default=None
     )
     partner_added_at: Mapped[datetime | None] = mapped_column(
         DateTime(timezone=True), default=None

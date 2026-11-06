@@ -1,6 +1,6 @@
 
 from animecards.backend.bot.models.buffs import UserBuffs
-from animecards.services.abstract import Service
+from animecards.backend.services.abstract import Service
 from animecards.database.models.titles import Title
 from animecards.database.repositories.profile_repository import ProfileRepository
 from animecards.database.repositories.user_repository import UserRepository
@@ -28,6 +28,7 @@ class BuffsService(Service):
             buffs: UserBuffs,
             title: Title | None
         ) -> UserBuffs:
+        """Считает общие баффы пользователя"""
         if not title:
             pass
         buffs.luck += title.luck_boost
@@ -35,4 +36,3 @@ class BuffsService(Service):
         buffs.yen += title.yen_boost
 
         return buffs
-

@@ -18,7 +18,10 @@ class ClanMember(Base):
     __tablename__ = "clan_members"
 
     user_id: Mapped[int] = mapped_column(
-        BigInteger, ForeignKey("users.id", ondelete="CASCADE"), primary_key=True
+        BigInteger,
+        ForeignKey("users.id", ondelete="CASCADE"),
+        primary_key=True,
+        unique=True,
     )
     clan_id: Mapped[int] = mapped_column(
         Integer, ForeignKey("clans.id", ondelete="CASCADE"), primary_key=True

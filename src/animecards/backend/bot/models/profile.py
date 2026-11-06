@@ -5,6 +5,8 @@ from animecards.database.models.paths import ASSETS_DIR
 
 from pydantic import BaseModel
 
+DEFAULT_AVATAR = ASSETS_DIR / "no_photo.jpg"
+
 
 class CommonStats(BaseModel):
     balance: str
@@ -21,7 +23,8 @@ class SeasonStats(BaseModel):
 
 
 class ProfileClientRequest(BaseModel):
-    avatar: Path = ASSETS_DIR / "no_photo.jpg"
+    id: str
+    avatar: Path = DEFAULT_AVATAR
     username: str
     usertitle: str
     vip: bool

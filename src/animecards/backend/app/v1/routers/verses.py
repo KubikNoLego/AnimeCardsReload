@@ -1,6 +1,6 @@
 from fastapi import Request, APIRouter
 from animecards.backend.app.v1.schemas.verse import VerseSchema
-from animecards.services import VerseService
+from animecards.backend.services import VerseService
 
 router = APIRouter()
 

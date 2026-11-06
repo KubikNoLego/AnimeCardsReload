@@ -2,8 +2,7 @@ import logging
 import httpx
 
 from animecards.backend.bot.models.profile import ProfileClientRequest
-
-from ..abstract import HTTPService
+from animecards.backend.services.abstract import HTTPService
 
 
 logger = logging.getLogger(__name__)

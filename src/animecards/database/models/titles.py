@@ -3,11 +3,19 @@
 from datetime import datetime
 from typing import TYPE_CHECKING
 
-from sqlalchemy import BigInteger, Boolean, DateTime, ForeignKey, Integer, String, func
-from sqlalchemy.dialects.postgresql import JSONB
+from sqlalchemy import (
+    BigInteger,
+    Boolean,
+    DateTime,
+    ForeignKey,
+    Integer,
+    String,
+    UniqueConstraint,
+    func,
+)
 from sqlalchemy.orm import Mapped, mapped_column, relationship
 
-from .base import Base
+from .base import Base, JSON_TYPE
 
 if TYPE_CHECKING:
     from .cards import Rarity
@@ -22,7 +30,7 @@ class Title(Base):
     id: Mapped[int] = mapped_column(Integer, primary_key=True, autoincrement=True)
 
     title: Mapped[str] = mapped_column(String, nullable=False)
-    buffs: Mapped[dict[str, int]] = mapped_column(JSONB, nullable=False)
+    buffs: Mapped[dict[str, int]] = mapped_column(JSON_TYPE, nullable=False)
 
     rarity_id: Mapped[int] = mapped_column(Integer, ForeignKey("rarities.id"))
 
@@ -62,6 +70,9 @@ class UserTitle(Base):
     """Титул, полученный игроком."""
 
     __tablename__ = "usertitles"
+    __table_args__ = (
+        UniqueConstraint("user_id", "title_id", name="uq_usertitles_user_title"),
+    )
 
     id: Mapped[int] = mapped_column(primary_key=True, autoincrement=True)
 

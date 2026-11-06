@@ -7,7 +7,7 @@ from aiogram.types import Message
 
 from animecards.backend.bot.utils import settings
 from animecards.backend.bot.filters.private import Private
-from animecards.services import UserService
+from animecards.backend.services import UserService
 
 from ..keyboards import main_kb
 from ..messages import start

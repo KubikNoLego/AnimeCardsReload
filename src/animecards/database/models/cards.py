@@ -63,19 +63,19 @@ class Card(Base):
     def price(self, shiny: bool) -> int:
         return self.value if not shiny else int(self.value * 1.5)
 
-    def icon_path(self, shiny: bool = False) -> ValueError | str:
+    def icon_path(self, shiny: bool = False) -> str:
         if shiny:
             if self.shiny_icon is None:
-                return ValueError(f"Карта {self.id} не имеет шайни версии")
+                raise ValueError(f"Карта {self.id} не имеет шайни версии")
             icon = self.shiny_icon
         else:
             icon = self.icon
 
         return str(CARDS_DIR / self.verse.name / icon)
 
-    def format(self, shiny: bool = False) -> ValueError | str:
+    def format(self, shiny: bool = False) -> str:
         if not self.has_shiny and shiny:
-            return ValueError(f"Карта {self.id} не имеет шайни версии")
+            raise ValueError(f"Карта {self.id} не имеет шайни версии")
 
         text = (
             f"<b>{self.name}</b>\n"

@@ -7,7 +7,7 @@ from sqlalchemy.ext.asyncio import AsyncSession, async_sessionmaker
 from animecards.database.models import Card
 from animecards.database.models.enums import CardType
 from animecards.database.repositories import CardRepository
-from animecards.services.abstract import Service
+from animecards.backend.services.abstract import Service
 logger = logging.getLogger(__name__)
 
 

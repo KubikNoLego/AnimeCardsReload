@@ -1,6 +1,6 @@
 from fastapi import Request, APIRouter
 from animecards.backend.app.v1.schemas import RaritySchema
-from animecards.services.rarityservice import RarityService
+from animecards.backend.services.rarityservice import RarityService
 
 router = APIRouter()
 

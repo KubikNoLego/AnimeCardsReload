@@ -3,8 +3,7 @@ from urllib.parse import quote
 from fastapi import APIRouter, Query, Request
 
 from animecards.backend.app.v1.schemas import CardSchema
-from animecards.services.cardservice import CardService
-
+from animecards.backend.services.cardservice import CardService
 
 router = APIRouter()
 

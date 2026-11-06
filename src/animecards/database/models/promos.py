@@ -1,13 +1,12 @@
 """Промокоды и история их использования."""
 
-from datetime import datetime
+from datetime import datetime, timezone
 from typing import TYPE_CHECKING
 
 from sqlalchemy import BigInteger, DateTime, ForeignKey, Integer, String
-from sqlalchemy.dialects.postgresql import JSONB
 from sqlalchemy.orm import Mapped, mapped_column, relationship
 
-from .base import Base
+from .base import Base, JSON_TYPE
 
 if TYPE_CHECKING:
     from .users import User
@@ -36,7 +35,7 @@ class Promo(Base):
     id: Mapped[int] = mapped_column(Integer, primary_key=True, autoincrement=True)
 
     promocode: Mapped[str] = mapped_column(String(30), unique=True, nullable=False)
-    reward: Mapped[dict] = mapped_column(JSONB)
+    reward: Mapped[dict] = mapped_column(JSON_TYPE, nullable=False)
 
     max_uses: Mapped[int | None]
     current_users: Mapped[int]
@@ -48,7 +47,14 @@ class Promo(Base):
 
     @property
     def is_expired(self) -> bool:
-        return self.expire_at is not None and self.expire_at < datetime.now()
+        if self.expire_at is None:
+            return False
+
+        expire_at = self.expire_at
+        if expire_at.tzinfo is None:
+            expire_at = expire_at.replace(tzinfo=timezone.utc)
+
+        return expire_at < datetime.now(timezone.utc)
 
     @property
     def is_limit_reached(self) -> bool:

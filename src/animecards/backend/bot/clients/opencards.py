@@ -2,8 +2,8 @@ import logging
 import httpx
 
 from animecards.backend.bot.models.opencard import OpenCardClientRequest
+from animecards.backend.services.abstract import HTTPService
 
-from ..abstract import HTTPService
 
 
 logger = logging.getLogger(__name__)
