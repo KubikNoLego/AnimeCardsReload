@@ -30,7 +30,7 @@ class Title(Base):
     id: Mapped[int] = mapped_column(Integer, primary_key=True, autoincrement=True)
 
     title: Mapped[str] = mapped_column(String, nullable=False)
-    buffs: Mapped[dict[str, int]] = mapped_column(JSON_TYPE, nullable=False)
+    buffs: Mapped[dict[str, int | float]] = mapped_column(JSON_TYPE, nullable=False)
 
     rarity_id: Mapped[int] = mapped_column(Integer, ForeignKey("rarities.id"))
 
@@ -46,19 +46,19 @@ class Title(Base):
         "UserTitle", back_populates="title"
     )
 
-    def get_buff(self, buff: str) -> int | None:
+    def get_buff(self, buff: str) -> int | float | None:
         return self.buffs.get(buff)
 
     @property
-    def time_skip(self) -> int | None:
+    def time_skip(self) -> int | float | None:
         return self.get_buff("time_skip")
 
     @property
-    def yen_boost(self) -> int | None:
+    def yen_boost(self) -> int | float | None:
         return self.get_buff("yen_boost")
 
     @property
-    def luck_boost(self) -> int | None:
+    def luck_boost(self) -> int | float | None:
         return self.get_buff("luck_boost")
 
     @property
@@ -69,9 +69,9 @@ class Title(Base):
 class UserTitle(Base):
     """Титул, полученный игроком."""
 
-    __tablename__ = "usertitles"
+    __tablename__ = "user_titles"
     __table_args__ = (
-        UniqueConstraint("user_id", "title_id", name="uq_usertitles_user_title"),
+        UniqueConstraint("user_id", "title_id", name="uq_user_titles_user_title"),
     )
 
     id: Mapped[int] = mapped_column(primary_key=True, autoincrement=True)

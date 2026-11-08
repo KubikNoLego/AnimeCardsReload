@@ -3,26 +3,26 @@ from datetime import datetime, timezone
 
 from sqlalchemy import func, select
 
-from ..models import UserCards
+from ..models import UserCard
 
 from .base import Repository
 
 logger = logging.getLogger(__name__)
 
 class UserCardsRepository(Repository):
-    model = UserCards
+    model = UserCard
 
-    async def find_by_id(self, entry_id: int) -> UserCards | None:
+    async def find_by_id(self, entry_id: int) -> UserCard | None:
         logger.debug("Поиск записи инвентаря по id=%s", entry_id)
         entries = await self.filter(self.model.id == entry_id)
         return entries[0] if entries else None
 
-    async def find_by_user(self, user_id: int) -> list[UserCards]:
+    async def find_by_user(self, user_id: int) -> list[UserCard]:
         return await self.filter(self.model.user_id == user_id)
 
     async def find_user_card(
         self, user_id: int, card_id: int, shiny: bool = False
-    ) -> list[UserCards]:
+    ) -> list[UserCard]:
         return await self.filter(
             self.model.user_id == user_id,
             self.model.card_id == card_id,
@@ -40,7 +40,7 @@ class UserCardsRepository(Repository):
 
     async def add_card(
         self, user_id: int, card_id: int, shiny: bool = False
-    ) -> UserCards:
+    ) -> UserCard:
         entry = self.model(
             user_id=user_id,
             card_id=card_id,

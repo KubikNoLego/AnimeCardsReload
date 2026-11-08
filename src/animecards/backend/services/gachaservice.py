@@ -1,189 +1,291 @@
-from datetime import datetime, timezone
 import logging
 import random
 
+from sqlalchemy import select
 from sqlalchemy.ext.asyncio import AsyncSession
 
-from animecards.backend.services import UserService
-from animecards.backend.services.abstract import Service
+from animecards.backend.bot.utils.settings import Settings
+from animecards.backend.services.bannerservice import BannerService
+from animecards.backend.services.gachahistoryservice import GachaHistoryService
+from animecards.backend.services.rarityservice import RarityService
 from animecards.database.models.banners import Banner, BannerPity
-from animecards.database.models.cards import Card, Rarity, UserCards
+from animecards.database.models.cards import Card, Rarity, UserCard
 from animecards.database.models.enums import CardType
 from animecards.database.models.users import User
-from animecards.database.repositories import (BannerPityRepository, BannerRepository,
-                                            CardRepository, UserCardsRepository,
-                                            UserRepository)
-from animecards.backend.config_reader import config
-from animecards.database.repositories.rarity_repository import RarityRepository
-from animecards.database.repositories.season_repository import SeasonRepository, UserSeasonRepository
+from animecards.backend.services.abstract import Service
+
 
 logger = logging.getLogger(__name__)
 
 
-class GachaService(Service):
+class Gacha(Service):
+    def select_cards(
+        self,
+        pool: list[Card],
+        rarities: list[Rarity],
+        has_duplicator: bool,
+    ) -> list[tuple[Card, bool]]:
+        cards: list[tuple[Card, bool]] = []
+        for rarity in rarities:
+            filtered_cards = [card for card in pool if card.rarity_id == rarity.id]
 
-    async def open_standard_banner(
-            self, user_id: int
-        ) -> tuple[Card, bool, int]:
-            async with self.session() as session:
-                user = await UserRepository(session).find_by_id(user_id)
-                if user is None:
-                    raise LookupError(f"Пользователь с id={user_id} не найден")
-
-                banner = await BannerRepository(session).find_by_id(
-                    self.STANDARD_BANNER_ID
+            if not filtered_cards:
+                logger.warning(
+                    "В пуле баннера нет карт нужной редкости: rarity=%s",
+                    rarity.id,
                 )
-                if banner is None:
-                    raise LookupError(
-                        f"Стандартный баннер (id={self.STANDARD_BANNER_ID}) не найден"
-                    )
+                raise LookupError(f"Нет карт с редкостью {rarity.name} в пуле")
 
-                cards = await CardRepository(session).filter_by(
-                    Card.card_type == CardType.STANDARD,
-                    Card.verse_id == banner.verse_id
+            if rarity.id != Settings.rarities.get("SSR", 5):
+                card = random.choice(filtered_cards)
+                is_shiny = (
+                    card.card_type == CardType.STANDARD
+                    and card.has_shiny
+                    and self.select_shiny()
                 )
-                if not cards:
-                    raise LookupError("В стандартном баннере нет карт")
-
-                rarities = {
-                    rarity.id: rarity
-                    for rarity in await RarityRepository(session).list_all()
-                    if rarity.drop_rate > 0
-                }
-                pity = await BannerPityRepository(session).get_or_create(
-                    user_id, banner.id
-                )
-
-                rarity = self._roll_rarity(rarities, pity)
-                pool = [card for card in cards if card.rarity_id == rarity.id] or cards
-                card = random.choice(pool)
-                shiny = self._roll_shiny(card)
-
-                await self._grant_cards(session, user, [(card, shiny)])
-                awarded = await self._award_yens(session, user, card, shiny)
-
-                user_service = UserService(self.sessionmaker)
-                await user_service.update_last_open(user_id, datetime.now(timezone.utc))
-
-                logger.info(
-                    "Стандартное открытие: user=%s card=%s (%s) shiny=%s йен=%s",
-                    user.id, card.id, rarity.name, shiny, awarded,
-                )
-                return card, shiny, awarded
-
-    @classmethod
-    def _roll_rarity(
-        cls,
-        rarities: dict[int, Rarity],
-        pity: BannerPity,
-    ) -> Rarity:
-        pity_cfg = config.game.pity
-
-        if pity.ssr >= pity_cfg.ssr and 5 in rarities:
-            pity.ssr = 0
-            return rarities[5]
-        if pity.sr >= pity_cfg.sr and 4 in rarities:
-            pity.sr = 0
-            return rarities[4]
-        if pity.s >= pity_cfg.s and 3 in rarities:
-            pity.s = 0
-            return rarities[3]
-
-        rarity_list = list(rarities.values())
-        weights: list[float] = []
-
-        for rarity in rarity_list:
-            weight = float(rarity.drop_rate)
-
-            if rarity.id == 5 and pity.ssr >= pity_cfg.soft_start:
-                weight *= 1 + (pity.ssr - pity_cfg.soft_start) * pity_cfg.soft_step
-
-            weights.append(weight)
-
-        rarity = random.choices(rarity_list, weights=weights, k=1)[0]
-
-        pity.ssr += 1
-        pity.sr += 1
-        pity.s += 1
-        pity_field = cls.PITY_BY_RARITY.get(rarity.id)
-        if pity_field:
-            setattr(pity, pity_field, 0)
-
-        return rarity
-
-    @classmethod
-    def _roll_shiny(cls, card: Card) -> bool:
-        return card.has_shiny and random.random() <= config.game.shiny_chance
-
-    @classmethod
-    async def _award_yens(
-        cls,
-        session: AsyncSession,
-        user: User,
-        card: Card,
-        shiny: bool,
-    ) -> int:
-        price = card.price(shiny)
-        user.balance += price
-
-        season = await SeasonRepository(session).get_active()
-        if season is not None:
-            await UserSeasonRepository(session).add_stats(
-                user.id, season.id, balance=price
-            )
-
-        await session.flush()
-
-        logger.debug(
-            "Начисление йен: user=%s card=%s shiny=%s price=%s",
-            user.id, card.id, shiny, price,
-        )
-        return price
-
-    @classmethod
-    async def _grant_cards(
-        cls,
-        session: AsyncSession,
-        user: User,
-        cards: list[tuple[Card, bool]],
-    ) -> tuple[int, list[tuple[Card, bool]]]:
-        if not cards:
-            return 0, []
-
-        repo = UserCardsRepository(session)
-        owned_list = await repo.find_by_user(user.id)
-        owned = {usercard.card_id: usercard for usercard in owned_list}
-
-        duplicates = 0
-        display: list[tuple[Card, bool]] = []
-
-        for card, shiny in cards:
-            usercard = owned.get(card.id)
-
-            if usercard is None:
-
-                is_shiny = shiny if card.card_type != CardType.SEASONAL else False
-                usercard = await repo.add_card(user.id, card.id, shiny=is_shiny)
-                owned[card.id] = usercard
-                display.append((card, usercard.shiny))
+                cards.append((card, is_shiny))
                 continue
 
-            duplicates += 1
+            seasonal_cards = [
+                card for card in filtered_cards
+                if card.card_type == CardType.SEASONAL
+            ]
 
-            if card.card_type == CardType.SEASONAL:
-                usercard.level += 1
-                if usercard.level >= 3 and card.has_shiny and not usercard.shiny:
-                    usercard.shiny = True
-                display.append((card, usercard.shiny))
+            non_seasonal_cards = [
+                card for card in filtered_cards
+                if card.card_type != CardType.SEASONAL
+            ]
+
+            if seasonal_cards and non_seasonal_cards:
+                selected_pool = random.choice([seasonal_cards, non_seasonal_cards])
+            elif seasonal_cards:
+                selected_pool = seasonal_cards
             else:
-                if shiny and not usercard.shiny:
-                    usercard.shiny = True
-                display.append((card, usercard.shiny))
+                selected_pool = non_seasonal_cards
+
+            card = random.choice(selected_pool)
+            if card.card_type == CardType.STANDARD and card.has_shiny:
+                is_shiny = self.select_shiny()
+            else:
+                is_shiny = False
+            cards.append((card, is_shiny))
+
+            if has_duplicator and card.card_type == CardType.SEASONAL:
+                cards.append((card, False))
+
+        logger.debug(
+            "Выбраны карты гачи: cards=%s",
+            [(card.id, shiny) for card, shiny in cards],
+        )
+        return cards
+
+    def select_rarity(self, pity: BannerPity) -> Rarity:
+        if pity.ssr >= Settings.gacha.pity_ssr:
+            pity.ssr = 0
+            rarity_id = Settings.rarities.get("SSR", 5)
+        elif pity.sr >= Settings.gacha.pity_sr:
+            pity.sr = 0
+            rarity_id = Settings.rarities.get("SR", 4)
+        elif pity.s >= Settings.gacha.pity_s:
+            pity.s = 0
+            rarity_id = Settings.rarities.get("S", 3)
+        else:
+            rarity = self.roll_rarity(pity)
+            pity_field = {
+                Settings.rarities.get("SSR", 5): "ssr",
+                Settings.rarities.get("SR", 4): "sr",
+                Settings.rarities.get("S", 3): "s",
+            }.get(rarity.id)
+            if pity_field is not None:
+                setattr(pity, pity_field, 0)
+            logger.debug(
+                "Выпала редкость: rarity=%s pity=(ssr=%s, sr=%s, s=%s)",
+                rarity.id,
+                pity.ssr,
+                pity.sr,
+                pity.s,
+            )
+            return rarity
+
+        try:
+            rarity = self.rarities[rarity_id]
+        except KeyError as exc:
+            raise LookupError(
+                f"Для гарантированной редкости id={rarity_id} нет записи"
+            ) from exc
+        logger.debug(
+            "Сработала гарантия редкости: rarity=%s pity=(ssr=%s, sr=%s, s=%s)",
+            rarity.id,
+            pity.ssr,
+            pity.sr,
+            pity.s,
+        )
+        return rarity
+
+    def roll_rarity(self, pity: BannerPity) -> Rarity:
+        if not self.rarities:
+            raise LookupError("Невозможно выбрать редкость: список редкостей пуст")
+
+        weights = []
+        for rarity in self.rarities.values():
+            weight = rarity.drop_rate
+            if (
+                rarity.id == Settings.rarities.get("SSR", 5)
+                and pity.ssr >= Settings.gacha.soft_pity
+            ):
+                weight += (pity.ssr - Settings.gacha.soft_pity) * Settings.gacha.soft_step
+            weights.append(weight)
+
+        if any(weight < 0 for weight in weights) or sum(weights) <= 0:
+            logger.error("Некорректные веса выпадения редкостей: %s", weights)
+            raise ValueError("Сумма весов выпадения редкостей должна быть положительной")
+
+        return random.choices(list(self.rarities.values()), weights=weights, k=1)[0]
+
+    def select_shiny(self) -> bool:
+        return random.random() < Settings.gacha.shiny_chance
+
+    async def grant_cards(
+        self,
+        session: AsyncSession,
+        cards: list[tuple[Card, bool]],
+        is_seasonal: bool,
+        user_id: int,
+    ) -> tuple[int, int, list[tuple[Card, bool]]]:
+        display_cards: list[tuple[Card, bool]] = []
+        bonus_yen = 0
+        yens = 0
+
+        for card, shiny in cards:
+            user_card = await session.scalar(
+                select(UserCard)
+                .where(
+                    UserCard.user_id == user_id,
+                    UserCard.card_id == card.id,
+                )
+            )
+            if not user_card:
+                session.add(
+                    UserCard(user_id=user_id, card_id=card.id, level=1, shiny=shiny)
+                )
+                display_cards.append((card, shiny))
+                if not is_seasonal:
+                    yens += card.price(shiny)
+                continue
+
+            user_card.level += 1
+
+            if (
+                (card.card_type == CardType.STANDARD and shiny)
+                or (card.card_type == CardType.SEASONAL and user_card.level >= 3)
+                or (card.card_type == CardType.STANDARD and user_card.level >= 20)
+            ):
+                if card.has_shiny:
+                    user_card.shiny = True
+
+            shiny = user_card.shiny
+            display_cards.append((card, shiny))
+
+            if not is_seasonal:
+                yens += card.price(shiny)
+                bonus_yen += int(card.price(shiny) * Settings.gacha.bonus_yen)
 
         await session.flush()
 
         logger.debug(
-            "Выдача карт: user=%s всего=%s дублей=%s",
-            user.id, len(cards), duplicates,
+            "Карты выданы: user=%s cards=%s yens=%s bonus=%s",
+            user_id, len(cards), yens, bonus_yen,
         )
-        return duplicates, display
+        return yens, bonus_yen, display_cards
+
+    async def add_to_history(
+        self,
+        session: AsyncSession,
+        user_id: int,
+        banner_id: int,
+        cards: list[tuple[Card, bool]],
+    ) -> None:
+        for card, shiny in cards:
+            await GachaHistoryService(self.sessionmaker).record_opening(
+                user_id,
+                banner_id,
+                card.id,
+                shiny,
+                session=session,
+            )
+        logger.debug(
+            "История гачи записана: user=%s banner=%s cards=%s",
+            user_id, banner_id, len(cards),
+        )
+
+    async def open_banner(
+        self, banner_id: int, user_id: int, amount: int
+    ) -> tuple[int, int, list[tuple[Card, bool]]]:
+        if amount < 1:
+            logger.warning(
+                "Запрошено некорректное количество открытий: user=%s amount=%s",
+                user_id, amount,
+            )
+            raise ValueError("Количество открытий должно быть больше нуля")
+
+        logger.info(
+            "Начато открытие баннера: user=%s banner=%s amount=%s",
+            user_id, banner_id, amount,
+        )
+        async with self.session() as session:
+            user = await session.scalar(select(User).where(User.id == user_id))
+
+            if not user:
+                logger.warning("Пользователь не найден при открытии гачи: user=%s", user_id)
+                raise LookupError(f"Пользователя с id={user_id} не существует")
+
+            banner = await session.scalar(select(Banner).where(Banner.id == banner_id))
+            if banner is None:
+                logger.warning("Баннер не найден при открытии гачи: banner=%s", banner_id)
+                raise LookupError(f"Баннер с id={banner_id} не найден")
+
+            rarities = await RarityService(self.sessionmaker).get_rarities()
+            if not rarities:
+                logger.error("Не настроены редкости для открытия гачи")
+                raise LookupError("Редкостей должно быть > 0")
+            self.rarities = {rarity.id: rarity for rarity in rarities}
+
+            pity = await session.scalar(
+                select(BannerPity).where(
+                    BannerPity.user_id == user_id,
+                    BannerPity.banner_id == banner_id,
+                )
+            )
+            if pity is None:
+                pity = BannerPity(user_id=user_id, banner_id=banner_id)
+                session.add(pity)
+                await session.flush()
+
+            pool = await BannerService(self.sessionmaker).get_card_pool(banner)
+
+            has_duplicator = False
+
+            selected_rarities = []
+
+            for _ in range(amount):
+                pity.update()
+                selected_rarities.append(self.select_rarity(pity))
+
+            selected_cards = self.select_cards(pool, selected_rarities, has_duplicator)
+
+            yens, bonus, cards = await self.grant_cards(
+                session,
+                selected_cards,
+                banner_id != Settings.gacha.standard_banner_id,
+                user_id,
+            )
+
+            user.balance += yens + bonus
+
+            await self.add_to_history(session, user_id, banner_id, cards)
+
+            logger.info(
+                "Баннер открыт: user=%s banner=%s cards=%s yens=%s bonus=%s",
+                user_id, banner_id, len(cards), yens, bonus,
+            )
+            return yens, bonus, cards

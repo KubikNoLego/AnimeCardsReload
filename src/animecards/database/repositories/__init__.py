@@ -6,6 +6,7 @@ from .clan_repository import (
     ClanRepository,
 )
 from .item_repository import ItemRepository, UserItemRepository
+from .gacha_history_repository import GachaHistoryRepository
 from .profile_repository import CollectionStats, ProfileRepository
 from .promo_repository import PromoRepository
 from .pvp_repository import BattleInventoryRepository, PvPSearchQueueRepository
@@ -28,6 +29,7 @@ __all__ = [
     "RarityRepository",
     "VerseRepository",
     "UserCardsRepository",
+    "GachaHistoryRepository",
     "TitleRepository",
     "UserTitleRepository",
     "BannerRepository",
@@ -47,4 +49,3 @@ __all__ = [
     "PvPSearchQueueRepository",
     "BattleInventoryRepository",
 ]
-

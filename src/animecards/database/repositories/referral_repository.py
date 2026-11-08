@@ -1,23 +1,23 @@
 import logging
 from sqlalchemy import update
 
-from ..models import Referrals
+from ..models import Referral
 
 from .base import Repository
 
 logger = logging.getLogger(__name__)
 
 class ReferralRepository(Repository):
-    model = Referrals
+    model = Referral
 
-    async def find_by_id(self, referral_id: int) -> Referrals | None:
+    async def find_by_id(self, referral_id: int) -> Referral | None:
         items = await self.filter(self.model.id == referral_id)
         return items[0] if items else None
 
-    async def find_by_referrer(self, user_id: int) -> list[Referrals]:
+    async def find_by_referrer(self, user_id: int) -> list[Referral]:
         return await self.filter(self.model.user_id == user_id)
 
-    async def find_unclaimed(self, user_id: int) -> list[Referrals]:
+    async def find_unclaimed(self, user_id: int) -> list[Referral]:
         return await self.filter(
             self.model.user_id == user_id,
             self.model.claimed == False
@@ -25,7 +25,7 @@ class ReferralRepository(Repository):
 
     async def create_referral(
         self, user_id: int, referral_id: int, reward: int = 0
-    ) -> Referrals:
+    ) -> Referral:
         if reward < 0:
             raise ValueError("Награда не может быть отрицательной")
 
@@ -39,7 +39,7 @@ class ReferralRepository(Repository):
         logger.info("Создан реферал: user=%s referral=%s reward=%s", user_id, referral_id, reward)
         return entry
 
-    async def claim_reward(self, referral_id: int) -> Referrals:
+    async def claim_reward(self, referral_id: int) -> Referral:
         stmt = (
             update(self.model)
             .where(self.model.id == referral_id)

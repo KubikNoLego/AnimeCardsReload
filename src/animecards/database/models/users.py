@@ -7,10 +7,10 @@ from sqlalchemy import BigInteger, DateTime, ForeignKey, Integer, String
 from sqlalchemy.orm import Mapped, mapped_column, relationship
 
 from .base import Base
-from .referrals import Referrals
+from .referrals import Referral
 
 if TYPE_CHECKING:
-    from .cards import UserCards
+    from .cards import UserCard
     from .clans import Clan, ClanMember
     from .items import Item, UserItem
     from .promos import Promo
@@ -37,8 +37,8 @@ class User(Base):
     wins: Mapped[int] = mapped_column(Integer, default=0)
 
 
-    inventory: Mapped[list["UserCards"]] = relationship(
-        "UserCards", back_populates="user", lazy="selectin"
+    inventory: Mapped[list["UserCard"]] = relationship(
+        "UserCard", back_populates="user", lazy="selectin"
     )
     items: Mapped[list["UserItem"]] = relationship(
         "UserItem",
@@ -63,10 +63,10 @@ class User(Base):
         "VipSubscription", back_populates="user", lazy="selectin", uselist=False
     )
 
-    referrals: Mapped[list["Referrals"]] = relationship(
-        "Referrals",
+    referrals: Mapped[list["Referral"]] = relationship(
+        "Referral",
         back_populates="referrer",
-        foreign_keys=[Referrals.user_id],
+        foreign_keys=[Referral.user_id],
         lazy="selectin",
     )
     clan_member: Mapped["ClanMember"] = relationship(
@@ -153,7 +153,7 @@ class Profile(Base):
 class UserSeason(Base):
     """Результаты игрока в конкретном сезоне."""
 
-    __tablename__ = "user_season"
+    __tablename__ = "user_seasons"
 
     user_id: Mapped[int] = mapped_column(
         BigInteger,

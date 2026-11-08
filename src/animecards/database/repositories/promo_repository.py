@@ -3,7 +3,7 @@ from datetime import datetime, timezone
 
 from sqlalchemy import select, update
 
-from ..models import Promo, PromoUsers
+from ..models import Promo, PromoUser
 
 from .base import Repository
 
@@ -39,10 +39,10 @@ class PromoRepository(Repository):
         logger.info("Создан промокод: code=%r reward=%r max_uses=%r", promocode, reward, max_uses)
         return promo
 
-    async def use_promo(self, promo_id: int, user_id: int) -> PromoUsers:
-        stmt = select(PromoUsers).where(
-            PromoUsers.user_id == user_id,
-            PromoUsers.promo_id == promo_id,
+    async def use_promo(self, promo_id: int, user_id: int) -> PromoUser:
+        stmt = select(PromoUser).where(
+            PromoUser.user_id == user_id,
+            PromoUser.promo_id == promo_id,
         )
         result = await self.session.execute(stmt)
 
@@ -67,7 +67,7 @@ class PromoRepository(Repository):
         if promo.is_limit_reached:
             raise ValueError(f"Лимит использований промокода с id={promo_id} исчерпан")
 
-        entry = PromoUsers(
+        entry = PromoUser(
             user_id=user_id,
             promo_id=promo_id,
             used_at=datetime.now(timezone.utc),
@@ -83,7 +83,7 @@ class PromoRepository(Repository):
         await self.session.flush()
         return entry
 
-    async def find_user_promos(self, user_id: int) -> list[PromoUsers]:
-        stmt = select(PromoUsers).where(PromoUsers.user_id == user_id)
+    async def find_user_promos(self, user_id: int) -> list[PromoUser]:
+        stmt = select(PromoUser).where(PromoUser.user_id == user_id)
         result = await self.session.execute(stmt)
         return list(result.scalars().all())

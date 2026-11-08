@@ -52,8 +52,8 @@ class Card(Base):
     rarity: Mapped["Rarity"] = relationship(
         "Rarity", back_populates="cards", lazy="selectin"
     )
-    owners: Mapped[list["UserCards"]] = relationship(
-        "UserCards", back_populates="card"
+    owners: Mapped[list["UserCard"]] = relationship(
+        "UserCard", back_populates="card"
     )
 
     @property
@@ -121,10 +121,10 @@ class Verse(Base):
         return f"„ {self.name} “"
 
 
-class UserCards(Base):
+class UserCard(Base):
     """Экземпляр карты в инвентаре игрока."""
 
-    __tablename__ = "usercards"
+    __tablename__ = "user_cards"
 
     id: Mapped[int] = mapped_column(Integer, primary_key=True, autoincrement=True)
 

@@ -231,3 +231,4 @@ src/logs/
 *.log
 
 /templates/
+backup_20261106_040000.sql

@@ -24,15 +24,17 @@ class BuffsService(Service):
             buffs  = self.calculate_buffs(buffs, title)
             return buffs
 
+    @staticmethod
     def calculate_buffs(
             buffs: UserBuffs,
             title: Title | None
         ) -> UserBuffs:
         """Считает общие баффы пользователя"""
-        if not title:
-            pass
-        buffs.luck += title.luck_boost
-        buffs.cooldown += title.time_skip
-        buffs.yen += title.yen_boost
+        if title is None:
+            return buffs
+
+        buffs.luck += title.luck_boost or 0
+        buffs.cooldown += title.time_skip or 0
+        buffs.yen += title.yen_boost or 0
 
         return buffs

@@ -22,7 +22,7 @@ from sqlalchemy import select
 from animecards.backend.services.abstract import Service
 from animecards.backend.bot.utils.plural import plural
 from animecards.backend.config_reader import config
-from animecards.database.models import UserCards
+from animecards.database.models import UserCard
 from animecards.database.repositories import (
     CardRepository,
     ItemRepository,
@@ -174,10 +174,10 @@ class ItemService(Service):
             return
 
         existing_card = await session.scalar(
-            select(UserCards.id).where(
-                UserCards.user_id == user.id,
-                UserCards.card_id == card.id,
-                UserCards.shiny.is_(False),
+            select(UserCard.id).where(
+                UserCard.user_id == user.id,
+                UserCard.card_id == card.id,
+                UserCard.shiny.is_(False),
             )
         )
 
@@ -202,7 +202,7 @@ class ItemService(Service):
             return
 
         user.inventory.append(
-            UserCards(
+            UserCard(
                 user_id=user.id,
                 card_id=card.id,
                 shiny=False,

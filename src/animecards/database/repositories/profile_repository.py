@@ -5,7 +5,7 @@ from datetime import date
 
 from sqlalchemy import Integer, and_, case, func, or_, select, update
 
-from animecards.database.models import Card, Season, UserCards, UserSeason
+from animecards.database.models import Card, Season, UserCard, UserSeason
 from animecards.database.models.titles import UserTitle
 from animecards.database.models.users import Profile
 from animecards.database.repositories.base import Repository
@@ -73,15 +73,15 @@ class ProfileRepository(Repository):
         logger.debug("Подсчёт статистики коллекции: user=%s", user_id)
         stmt = (
             select(
-                func.count(func.distinct(UserCards.card_id)),
+                func.count(func.distinct(UserCard.card_id)),
                 func.coalesce(
-                    func.sum(UserCards.shiny.cast(Integer)), 0
+                    func.sum(UserCard.shiny.cast(Integer)), 0
                 ),
                 func.coalesce(
                     func.sum(
                         case(
                             (
-                                UserCards.shiny == True,
+                                UserCard.shiny == True,
                                 func.cast(Card.value * 1.5, Integer),
                             ),
                             else_=Card.value,
@@ -90,9 +90,9 @@ class ProfileRepository(Repository):
                     0,
                 ),
             )
-            .select_from(UserCards)
-            .join(Card, Card.id == UserCards.card_id)
-            .where(UserCards.user_id == user_id)
+            .select_from(UserCard)
+            .join(Card, Card.id == UserCard.card_id)
+            .where(UserCard.user_id == user_id)
         )
         result = await self.session.execute(stmt)
         owned_unique, shiny_count, total_value = result.one()

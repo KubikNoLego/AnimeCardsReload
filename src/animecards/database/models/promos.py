@@ -12,7 +12,7 @@ if TYPE_CHECKING:
     from .users import User
 
 
-class PromoUsers(Base):
+class PromoUser(Base):
     """Факт использования промокода игроком."""
 
     __tablename__ = "promo_users"
@@ -21,7 +21,7 @@ class PromoUsers(Base):
         BigInteger, ForeignKey("users.id", ondelete="CASCADE"), primary_key=True
     )
     promo_id: Mapped[int] = mapped_column(
-        Integer, ForeignKey("promocodes.id", ondelete="CASCADE"), primary_key=True
+        Integer, ForeignKey("promo_codes.id", ondelete="CASCADE"), primary_key=True
     )
 
     used_at: Mapped[datetime] = mapped_column(DateTime(timezone=True))
@@ -30,7 +30,7 @@ class PromoUsers(Base):
 class Promo(Base):
     """Промокод с наградой."""
 
-    __tablename__ = "promocodes"
+    __tablename__ = "promo_codes"
 
     id: Mapped[int] = mapped_column(Integer, primary_key=True, autoincrement=True)
 

@@ -1,4 +1,4 @@
-from animecards.database.models.referrals import Referrals
+from animecards.database.models.referrals import Referral
 from animecards.database.repositories.referral_repository import ReferralRepository
 
 from .abstract import Service
@@ -10,7 +10,7 @@ class ReferralService(Service):
 
     async def _get_or_create_referral(
         self, referrer_id: int, referral_id: int
-    ) -> Referrals:
+    ) -> Referral:
         async with self.session() as session:
             repository = ReferralRepository(session)
             referrals = await repository.find_by_referrer(referrer_id)

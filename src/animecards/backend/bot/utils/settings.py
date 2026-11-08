@@ -2,13 +2,13 @@ class Settings:
 
 
     rarities = {
-            1: "C",
-            2: "B",
-            3: "S",
-            4: "SR",
-            5: "SSR"
+            "C": 1,
+            "B": 2,
+            "S": 3,
+            "SR": 4,
+            "SSR": 5
         }
-    
+
     class info:
         channel= "https://t.me/animcrds"
         chat = "https://t.me/+iuuTbq5hnVlkZTFi"
@@ -16,8 +16,10 @@ class Settings:
         reward_amount = 150
     class gacha:
         soft_pity = 80
-        soft_step = 0.4
-        pity_s = 30
-        pity_sr = 50
+        soft_step = 0.001
+        pity_s = 10
+        pity_sr = 30
         pity_ssr = 100
         shiny_chance = 0.1
+        bonus_yen = 0.3
+        standard_banner_id = 1

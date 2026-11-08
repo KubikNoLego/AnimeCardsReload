@@ -55,7 +55,7 @@ class Item(Base):
 class UserItem(Base):
     """Предмет в инвентаре игрока."""
 
-    __tablename__ = "useritems"
+    __tablename__ = "user_items"
 
     user_id: Mapped[int] = mapped_column(
         BigInteger, ForeignKey("users.id", ondelete="CASCADE"), primary_key=True

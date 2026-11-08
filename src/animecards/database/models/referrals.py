@@ -18,7 +18,7 @@ if TYPE_CHECKING:
     from .users import User
 
 
-class Referrals(Base):
+class Referral(Base):
     """Приглашённый игрок и награда за него."""
 
     __tablename__ = "referrals"

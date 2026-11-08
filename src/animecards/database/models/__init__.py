@@ -3,12 +3,13 @@
 from .base import Base
 from .enums import CardType
 
-from .cards import Card, Rarity, UserCards, Verse
-from .referrals import Referrals
+from .cards import Card, Rarity, UserCard, Verse
+from .gacha_history import GachaHistory
+from .referrals import Referral
 from .titles import Title, UserTitle
 from .users import Profile, User, UserSeason, VipSubscription
 from .clans import Clan, ClanInvitation, ClanMember
-from .promos import Promo, PromoUsers
+from .promos import Promo, PromoUser
 from .trades import Trade
 from .pvp import BattleInventory, PvPSearchQueue
 from .shop import DailyShopPurchase
@@ -30,19 +31,20 @@ __all__ = [
     "Card",
     "Rarity",
     "Verse",
-    "UserCards",
+    "UserCard",
+    "GachaHistory",
     # Титулы
     "Title",
     "UserTitle",
     # Рефералы
-    "Referrals",
+    "Referral",
     # Кланы
     "Clan",
     "ClanMember",
     "ClanInvitation",
     # Промокоды
     "Promo",
-    "PromoUsers",
+    "PromoUser",
     # Обмены
     "Trade",
     # PvP
@@ -58,4 +60,3 @@ __all__ = [
     "Item",
     "UserItem",
 ]
-

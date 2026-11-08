@@ -61,7 +61,10 @@ class Banner(Base):
 class BannerPity(Base):
     """Счётчик открытий без карты нужной редкости."""
 
-    __tablename__ = "bannerpities"
+    __tablename__ = "banner_pities"
+    __table_args__ = (
+        UniqueConstraint("user_id", "banner_id", name="uq_banner_pities_user_banner"),
+    )
 
     id: Mapped[int] = mapped_column(Integer, primary_key=True, autoincrement=True)
 
@@ -78,6 +81,7 @@ class BannerPity(Base):
 
     banner: Mapped["Banner"] = relationship("Banner", back_populates="pities")
 
-    __table_args__ = (
-        UniqueConstraint("user_id", "banner_id", name="uq_bannerpities_user_banner"),
-    )
+    def update(self) -> None:
+        self.ssr += 1
+        self.sr += 1
+        self.s += 1
