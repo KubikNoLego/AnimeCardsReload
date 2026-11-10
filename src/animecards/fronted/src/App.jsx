@@ -103,7 +103,11 @@ function HomePage({ onNavigate, userName }) {
           </div>
           <div className="art-card art-card--front">
             <Gem size={36} />
-            <span>YOUR NEXT<br />FAVORITE</span>
+            <span>
+              YOUR NEXT
+              <br />
+              FAVORITE
+            </span>
           </div>
           <span className="art-spark art-spark--one">✦</span>
           <span className="art-spark art-spark--two">✧</span>
@@ -191,7 +195,11 @@ function HomePage({ onNavigate, userName }) {
               <strong>Коллекция</strong>
               <small>Карты и предметы</small>
             </span>
-            <ArrowRight aria-hidden="true" className="shortcut-card__arrow" size={17} />
+            <ArrowRight
+              aria-hidden="true"
+              className="shortcut-card__arrow"
+              size={17}
+            />
           </button>
           <button
             className="shortcut-card"
@@ -205,7 +213,11 @@ function HomePage({ onNavigate, userName }) {
               <strong>Магазин</strong>
               <small>Предметы и наборы</small>
             </span>
-            <ArrowRight aria-hidden="true" className="shortcut-card__arrow" size={17} />
+            <ArrowRight
+              aria-hidden="true"
+              className="shortcut-card__arrow"
+              size={17}
+            />
           </button>
         </div>
       </section>

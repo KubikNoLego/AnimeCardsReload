@@ -4,8 +4,10 @@ import random
 from sqlalchemy import select
 from sqlalchemy.ext.asyncio import AsyncSession
 
+from animecards.backend.bot.models.buffs import UserBuffs
 from animecards.backend.bot.utils.settings import Settings
 from animecards.backend.services.bannerservice import BannerService
+from animecards.backend.services.buffsservice import BuffsService
 from animecards.backend.services.gachahistoryservice import GachaHistoryService
 from animecards.backend.services.rarityservice import RarityService
 from animecards.database.models.banners import Banner, BannerPity
@@ -79,7 +81,7 @@ class Gacha(Service):
         )
         return cards
 
-    def select_rarity(self, pity: BannerPity) -> Rarity:
+    def select_rarity(self, pity: BannerPity, buffs: UserBuffs) -> Rarity:
         if pity.ssr >= Settings.gacha.pity_ssr:
             pity.ssr = 0
             rarity_id = Settings.rarities.get("SSR", 5)
@@ -90,7 +92,7 @@ class Gacha(Service):
             pity.s = 0
             rarity_id = Settings.rarities.get("S", 3)
         else:
-            rarity = self.roll_rarity(pity)
+            rarity = self.roll_rarity(pity, buffs)
             pity_field = {
                 Settings.rarities.get("SSR", 5): "ssr",
                 Settings.rarities.get("SR", 4): "sr",
@@ -122,13 +124,13 @@ class Gacha(Service):
         )
         return rarity
 
-    def roll_rarity(self, pity: BannerPity) -> Rarity:
+    def roll_rarity(self, pity: BannerPity, buffs: UserBuffs) -> Rarity:
         if not self.rarities:
             raise LookupError("Невозможно выбрать редкость: список редкостей пуст")
 
         weights = []
         for rarity in self.rarities.values():
-            weight = rarity.drop_rate
+            weight = rarity.drop_rate * (1 + ((buffs.luck -1) * rarity.luck_multiplier))
             if (
                 rarity.id == Settings.rarities.get("SSR", 5)
                 and pity.ssr >= Settings.gacha.soft_pity
@@ -220,7 +222,7 @@ class Gacha(Service):
 
     async def open_banner(
         self, banner_id: int, user_id: int, amount: int
-    ) -> tuple[int, int, list[tuple[Card, bool]]]:
+    ) -> tuple[int, int, int, list[tuple[Card, bool]]]:
         if amount < 1:
             logger.warning(
                 "Запрошено некорректное количество открытий: user=%s amount=%s",
@@ -263,15 +265,15 @@ class Gacha(Service):
 
             pool = await BannerService(self.sessionmaker).get_card_pool(banner)
 
-            has_duplicator = False
+            buffs = await BuffsService(self.sessionmaker).get_buffs(user.id)
 
             selected_rarities = []
 
             for _ in range(amount):
                 pity.update()
-                selected_rarities.append(self.select_rarity(pity))
+                selected_rarities.append(self.select_rarity(pity, buffs))
 
-            selected_cards = self.select_cards(pool, selected_rarities, has_duplicator)
+            selected_cards = self.select_cards(pool, selected_rarities, buffs.duplicator)
 
             yens, bonus, cards = await self.grant_cards(
                 session,
@@ -280,7 +282,8 @@ class Gacha(Service):
                 user_id,
             )
 
-            user.balance += yens + bonus
+            bonus_from_luck = yens - int(yens * buffs.luck)
+            user.balance += yens + bonus + bonus_from_luck
 
             await self.add_to_history(session, user_id, banner_id, cards)
 
@@ -288,4 +291,4 @@ class Gacha(Service):
                 "Баннер открыт: user=%s banner=%s cards=%s yens=%s bonus=%s",
                 user_id, banner_id, len(cards), yens, bonus,
             )
-            return yens, bonus, cards
+            return yens, bonus_from_luck, bonus, cards

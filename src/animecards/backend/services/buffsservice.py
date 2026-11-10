@@ -36,5 +36,6 @@ class BuffsService(Service):
         buffs.luck += title.luck_boost or 0
         buffs.cooldown += title.time_skip or 0
         buffs.yen += title.yen_boost or 0
+        buffs.duplicator = False
 
         return buffs

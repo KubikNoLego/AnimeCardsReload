@@ -319,7 +319,7 @@ async def _run_menu(database_url: str) -> None:
                     print("Открытие отменено.")
                     continue
                 try:
-                    yens, bonus, cards = await gacha.open_banner(
+                    yens, bonus, buff_yens,cards = await gacha.open_banner(
                         selected_banner.id, user_id, amount
                     )
                 except (LookupError, ValueError) as error:
@@ -328,7 +328,7 @@ async def _run_menu(database_url: str) -> None:
                 print(f"\nОткрытие завершено: карт — {len(cards)}.")
                 for card, shiny in cards:
                     _print_card(card, shiny)
-                print(f"Награда: {yens} ¥, бонус: {bonus} ¥.")
+                print(f"Награда: {yens} ¥, бонус от баффа: {buff_yens} ¥, бонус: {bonus} ¥.")
                 print(
                     "Карты и pity сохранены. Баланс пользователя "
                     "этот метод не изменяет."
