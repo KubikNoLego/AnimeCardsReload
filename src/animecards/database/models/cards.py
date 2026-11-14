@@ -73,21 +73,6 @@ class Card(Base):
 
         return str(CARDS_DIR / self.verse.name / icon)
 
-    def format(self, shiny: bool = False) -> str:
-        if not self.has_shiny and shiny:
-            raise ValueError(f"Карта {self.id} не имеет шайни версии")
-
-        text = (
-            f"<b>{self.name}</b>\n"
-            f"\n"
-            f"🌐 Вселенная: <i>{self.verse.pretty_name}</i>\n"
-            f"🎨 Редкость: <b>{self.rarity.name}</b>\n"
-            f"💰 Ценность: <b>{self.price(shiny)}</b> ¥\n"
-            f"🗂️ Тип: <i>{self.card_type.value}</i>\n"
-        )
-        return text if not shiny else text + "✨ Shiny"
-
-
 class Rarity(Base):
     """Редкость карты."""
 

@@ -5,6 +5,10 @@ from .userservice import UserService
 from .rarityservice import RarityService
 from .verseservice import VerseService
 from .gachahistoryservice import GachaHistoryService
+from .seasonservice import SeasonService
+from .gachaservice import GachaService
+from .itemservice import ItemService
+from .shopservice import ShopService
 
 __all__ = [
     "CardService",
@@ -14,4 +18,8 @@ __all__ = [
     "RarityService",
     "VerseService",
     "GachaHistoryService",
+    "SeasonService",
+    "GachaService",
+    "ItemService",
+    "ShopService",
 ]

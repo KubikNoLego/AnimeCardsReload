@@ -3,7 +3,9 @@
 from animecards.backend.bot.messages import (
     referral,
     start,
-    throttling
+    throttling,
+    banners,
+    profile
 )
 
-__all__ = ["throttling", "start", "referral"]
+__all__ = ["throttling", "start", "referral", "profile", "banners"]

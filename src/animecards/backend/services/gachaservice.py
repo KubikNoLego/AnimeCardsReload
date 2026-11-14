@@ -1,31 +1,77 @@
 import logging
 import random
+from datetime import datetime, timedelta, timezone
 
-from sqlalchemy import select
+from sqlalchemy import or_, select, update
 from sqlalchemy.ext.asyncio import AsyncSession
+from sqlalchemy.orm import lazyload
 
-from animecards.backend.bot.models.buffs import UserBuffs
-from animecards.backend.bot.utils.settings import Settings
+from animecards.backend.bot.settings import Settings
 from animecards.backend.services.bannerservice import BannerService
-from animecards.backend.services.buffsservice import BuffsService
-from animecards.backend.services.gachahistoryservice import GachaHistoryService
+from animecards.backend.services.buffsservice import BuffsService, UserBuffs
 from animecards.backend.services.rarityservice import RarityService
 from animecards.database.models.banners import Banner, BannerPity
 from animecards.database.models.cards import Card, Rarity, UserCard
 from animecards.database.models.enums import CardType
 from animecards.database.models.users import User
+from animecards.database.repositories.gacha_history_repository import (
+    GachaHistoryRepository,
+)
 from animecards.backend.services.abstract import Service
 
 
 logger = logging.getLogger(__name__)
 
 
-class Gacha(Service):
+class GachaService(Service):
+    
+    
+    async def check_req(
+        self,
+        banner_id: int,
+        user_id: int,
+        amount: int = 1,
+    ) -> bool:
+        if amount < 1:
+            return False
+
+        async with self.session() as session:
+            user = await session.scalar(
+                select(User).where(User.id == user_id).options(lazyload("*"))
+            )
+            banner = await session.scalar(
+                select(Banner)
+                .where(Banner.id == banner_id)
+                .options(lazyload("*"))
+            )
+            if user is None or banner is None:
+                return False
+
+            if banner_id == Settings.gacha.standard_banner_id:
+                if amount != 1:
+                    return False
+                next_open_at = user.next_open_at
+                if next_open_at is None:
+                    return True
+                return self._as_utc(next_open_at) <= datetime.now(timezone.utc)
+
+            return user.balance >= Settings.gacha.open_cost * amount
+
+    @staticmethod
+    def _as_utc(value: datetime) -> datetime:
+        if value.tzinfo is None:
+            return value.replace(tzinfo=timezone.utc)
+        return value.astimezone(timezone.utc)
+
+    @staticmethod
+    def _standard_cooldown(now: datetime) -> timedelta:
+        return timedelta(hours=2 if now.weekday() >= 5 else 3)
+
     def select_cards(
         self,
         pool: list[Card],
         rarities: list[Rarity],
-        has_duplicator: bool,
+        buffs: UserBuffs,
     ) -> list[tuple[Card, bool]]:
         cards: list[tuple[Card, bool]] = []
         for rarity in rarities:
@@ -43,7 +89,7 @@ class Gacha(Service):
                 is_shiny = (
                     card.card_type == CardType.STANDARD
                     and card.has_shiny
-                    and self.select_shiny()
+                    and self.select_shiny(buffs)
                 )
                 cards.append((card, is_shiny))
                 continue
@@ -67,12 +113,12 @@ class Gacha(Service):
 
             card = random.choice(selected_pool)
             if card.card_type == CardType.STANDARD and card.has_shiny:
-                is_shiny = self.select_shiny()
+                is_shiny = self.select_shiny(buffs)
             else:
                 is_shiny = False
             cards.append((card, is_shiny))
 
-            if has_duplicator and card.card_type == CardType.SEASONAL:
+            if buffs.duplicator and card.card_type == CardType.SEASONAL:
                 cards.append((card, False))
 
         logger.debug(
@@ -81,7 +127,12 @@ class Gacha(Service):
         )
         return cards
 
-    def select_rarity(self, pity: BannerPity, buffs: UserBuffs) -> Rarity:
+    def select_rarity(
+        self,
+        pity: BannerPity,
+        buffs: UserBuffs,
+    ) -> Rarity:
+
         if pity.ssr >= Settings.gacha.pity_ssr:
             pity.ssr = 0
             rarity_id = Settings.rarities.get("SSR", 5)
@@ -124,13 +175,20 @@ class Gacha(Service):
         )
         return rarity
 
-    def roll_rarity(self, pity: BannerPity, buffs: UserBuffs) -> Rarity:
+    def roll_rarity(
+        self,
+        pity: BannerPity,
+        buffs: UserBuffs | None = None,
+    ) -> Rarity:
+        buffs = buffs or UserBuffs()
+
         if not self.rarities:
             raise LookupError("Невозможно выбрать редкость: список редкостей пуст")
 
         weights = []
         for rarity in self.rarities.values():
-            weight = rarity.drop_rate * (1 + ((buffs.luck -1) * rarity.luck_multiplier))
+            multiplier = getattr(rarity, "luck_multiplier", 1.0)
+            weight = rarity.drop_rate * (1 + ((buffs.luck -1) * multiplier))
             if (
                 rarity.id == Settings.rarities.get("SSR", 5)
                 and pity.ssr >= Settings.gacha.soft_pity
@@ -144,8 +202,8 @@ class Gacha(Service):
 
         return random.choices(list(self.rarities.values()), weights=weights, k=1)[0]
 
-    def select_shiny(self) -> bool:
-        return random.random() < Settings.gacha.shiny_chance
+    def select_shiny(self, buffs: UserBuffs) -> bool:
+        return random.random() < Settings.gacha.shiny_chance + buffs.shiny
 
     async def grant_cards(
         self,
@@ -158,14 +216,21 @@ class Gacha(Service):
         bonus_yen = 0
         yens = 0
 
-        for card, shiny in cards:
-            user_card = await session.scalar(
-                select(UserCard)
-                .where(
-                    UserCard.user_id == user_id,
-                    UserCard.card_id == card.id,
-                )
+        card_ids = {card.id for card, _ in cards}
+        existing_cards = await session.scalars(
+            select(UserCard)
+            .where(
+                UserCard.user_id == user_id,
+                UserCard.card_id.in_(card_ids),
             )
+            .options(lazyload("*"))
+        )
+        user_cards_by_id: dict[int, UserCard] = {}
+        for user_card in existing_cards:
+            user_cards_by_id.setdefault(user_card.card_id, user_card)
+
+        for card, shiny in cards:
+            user_card = user_cards_by_id.get(card.id)
             if not user_card:
                 session.add(
                     UserCard(user_id=user_id, card_id=card.id, level=1, shiny=shiny)
@@ -192,8 +257,6 @@ class Gacha(Service):
                 yens += card.price(shiny)
                 bonus_yen += int(card.price(shiny) * Settings.gacha.bonus_yen)
 
-        await session.flush()
-
         logger.debug(
             "Карты выданы: user=%s cards=%s yens=%s bonus=%s",
             user_id, len(cards), yens, bonus_yen,
@@ -207,14 +270,11 @@ class Gacha(Service):
         banner_id: int,
         cards: list[tuple[Card, bool]],
     ) -> None:
-        for card, shiny in cards:
-            await GachaHistoryService(self.sessionmaker).record_opening(
-                user_id,
-                banner_id,
-                card.id,
-                shiny,
-                session=session,
-            )
+        await GachaHistoryRepository(session).add_openings(
+            user_id,
+            banner_id,
+            [(card.id, shiny) for card, shiny in cards],
+        )
         logger.debug(
             "История гачи записана: user=%s banner=%s cards=%s",
             user_id, banner_id, len(cards),
@@ -235,18 +295,24 @@ class Gacha(Service):
             user_id, banner_id, amount,
         )
         async with self.session() as session:
-            user = await session.scalar(select(User).where(User.id == user_id))
+            user = await session.scalar(
+                select(User).where(User.id == user_id).options(lazyload("*"))
+            )
 
             if not user:
                 logger.warning("Пользователь не найден при открытии гачи: user=%s", user_id)
                 raise LookupError(f"Пользователя с id={user_id} не существует")
 
-            banner = await session.scalar(select(Banner).where(Banner.id == banner_id))
+            banner = await session.scalar(
+                select(Banner).where(Banner.id == banner_id).options(lazyload("*"))
+            )
             if banner is None:
                 logger.warning("Баннер не найден при открытии гачи: banner=%s", banner_id)
                 raise LookupError(f"Баннер с id={banner_id} не найден")
 
-            rarities = await RarityService(self.sessionmaker).get_rarities()
+            rarities = await RarityService(self.sessionmaker).get_rarities(
+                session=session
+            )
             if not rarities:
                 logger.error("Не настроены редкости для открытия гачи")
                 raise LookupError("Редкостей должно быть > 0")
@@ -263,9 +329,13 @@ class Gacha(Service):
                 session.add(pity)
                 await session.flush()
 
-            pool = await BannerService(self.sessionmaker).get_card_pool(banner)
+            pool = await BannerService(self.sessionmaker).get_card_pool(
+                banner, session=session
+            )
 
-            buffs = await BuffsService(self.sessionmaker).get_buffs(user.id)
+            buffs = await BuffsService(self.sessionmaker).get_buffs(
+                user.id, session=session
+            )
 
             selected_rarities = []
 
@@ -273,7 +343,44 @@ class Gacha(Service):
                 pity.update()
                 selected_rarities.append(self.select_rarity(pity, buffs))
 
-            selected_cards = self.select_cards(pool, selected_rarities, buffs.duplicator)
+            selected_cards = self.select_cards(pool, selected_rarities, buffs)
+
+            now = datetime.now(timezone.utc)
+            if banner_id == Settings.gacha.standard_banner_id:
+                if amount != 1:
+                    raise ValueError("Стандартный баннер можно открыть только 1 раз")
+
+                next_open_at = now + self._standard_cooldown(now)
+                updated_user_id = await session.scalar(
+                    update(User)
+                    .where(
+                        User.id == user_id,
+                        or_(
+                            User.next_open_at.is_(None),
+                            User.next_open_at <= now,
+                        ),
+                    )
+                    .values(next_open_at=next_open_at)
+                    .returning(User.id)
+                    .execution_options(synchronize_session=False)
+                )
+                if updated_user_id is None:
+                    raise ValueError("Стандартный баннер пока недоступен")
+                user.next_open_at = next_open_at
+            else:
+                required_balance = Settings.gacha.open_cost * amount
+                new_balance = await session.scalar(
+                    update(User)
+                    .where(
+                        User.id == user_id,
+                        User.balance >= required_balance,
+                    )
+                    .values(balance=User.balance - required_balance)
+                    .returning(User.balance)
+                )
+                if new_balance is None:
+                    raise ValueError("Недостаточно йен для открытия баннера")
+                user.balance = new_balance
 
             yens, bonus, cards = await self.grant_cards(
                 session,

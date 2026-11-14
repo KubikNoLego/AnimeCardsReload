@@ -16,3 +16,8 @@ class VerseService(Service):
         logger.debug("Получение всех вселенных")
         async with self.session() as session:
             return await VerseRepository(session).list_all()
+
+    async def get_daily_verse(self) -> Verse:
+        logger.debug("Получение вселенной дня")
+        async with self.session() as session:
+            return await VerseRepository(session).find_daily()

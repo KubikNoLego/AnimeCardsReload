@@ -5,6 +5,7 @@ from httpx import ConnectError
 from sqlalchemy.ext.asyncio import AsyncSession, async_sessionmaker
 
 from animecards.backend.bot.clients.profileclient import ProfileServiceClient
+from animecards.backend.bot.messages.profile import PROFILE
 from animecards.backend.bot.models.profile import (
     CommonStats,
     DEFAULT_AVATAR,
@@ -122,20 +123,20 @@ class ProfileImageService(Service):
 
         vip_line = "\n⭐ VIP активен" if request.vip else ""
 
-        return (
-            f"👤 <b>{request.username}</b>\n"
-            f"{request.usertitle}{vip_line}\n"
-            f"\n"
-            f"💰 Баланс: <b>{common.balance}</b> ¥\n"
-            f"🃏 Коллекция: <b>{common.collection_percentage}</b>\n"
-            f"💎 Ценность коллекции: <b>{common.collection_value}</b> ¥\n"
-            f"✨ Шайни: <b>{common.shiny}</b>\n"
-            f"⏳ В игре: <b>{common.playtime}</b>\n"
-            f"\n"
-            f"🏰 Сезон: <b>{request.season_title}</b>\n"
-            f"🛡 Клан: <b>{season.clan}</b>\n"
-            f"🏆 Место в топе: <b>{season.season_top}</b>\n"
-            f"⚔ Победы: <b>{season.win_loss}</b>"
+        return PROFILE.format(
+            username = request.username,
+            usertitle = request.usertitle,
+            vip_line = vip_line,
+            id = request.id,
+            balance = common.balance,
+            collection_percentage = common.collection_percentage,
+            collection_value = common.collection_value,
+            shiny = common.shiny,
+            playtime = common.playtime,
+            season_title = request.season_title,
+            clan = season.clan,
+            season_top = season.season_top,
+            win_loss = season.win_loss
         )
 
     @staticmethod

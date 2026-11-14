@@ -110,6 +110,7 @@ SEQUENCE_TABLES = (
 )
 
 SKIPPED_CARD_ID = 71
+VIDEO_ICON_SUFFIXES = {".mp4"}
 SHINY_CARD_BASE_IDS = {122: 95, 362: 352}
 CARD_RARITY_OVERRIDES = {9: 4}
 CARD_ICON_RARITY_OVERRIDES = {9: "SR"}
@@ -354,15 +355,21 @@ def build_target_rows(
     if len(source_cards) != len(tables["cards"]):
         raise ValueError("Duplicate card IDs in source dump")
 
+    skipped_card_ids = {SKIPPED_CARD_ID} | {
+        card_id
+        for card_id, row in source_cards.items()
+        if Path(_value(row, "icon")).suffix.casefold() in VIDEO_ICON_SUFFIXES
+    }
+
     shiny_base_by_id: dict[int, int] = {}
     source_card_ids_by_icon: dict[tuple[str, str], list[int]] = {}
     for source_id, row in source_cards.items():
-        if not _boolean(row, "shiny"):
+        if source_id not in skipped_card_ids and not _boolean(row, "shiny"):
             key = (_value(row, "verse_name"), Path(_value(row, "icon")).stem)
             source_card_ids_by_icon.setdefault(key, []).append(source_id)
 
     for source_id, row in source_cards.items():
-        if not _boolean(row, "shiny"):
+        if source_id in skipped_card_ids or not _boolean(row, "shiny"):
             continue
         if source_id in SHINY_CARD_BASE_IDS:
             base_id = SHINY_CARD_BASE_IDS[source_id]
@@ -394,6 +401,9 @@ def build_target_rows(
             raise ValueError(
                 f"Shiny card {source_id} refers to invalid base card {base_id}"
             )
+        if base_id in skipped_card_ids:
+            skipped_card_ids.add(source_id)
+            continue
         shiny_base_by_id[source_id] = base_id
 
     missing_shiny_bases = set(SHINY_CARD_BASE_IDS.values()) - source_cards.keys()
@@ -411,7 +421,7 @@ def build_target_rows(
     cards: list[dict[str, Any]] = []
     card_ids: set[int] = set()
     for card_id, row in source_cards.items():
-        if card_id == SKIPPED_CARD_ID or card_id in shiny_base_by_id:
+        if card_id in skipped_card_ids or card_id in shiny_base_by_id:
             continue
 
         verse_name = _value(row, "verse_name")
@@ -528,7 +538,7 @@ def build_target_rows(
         if user_id not in user_ids:
             raise ValueError(f"Usercard {usercard_id} refers to unknown user {user_id}")
         usercard_ids.add(usercard_id)
-        if source_card_id == SKIPPED_CARD_ID:
+        if source_card_id in skipped_card_ids:
             continue
         card_id = shiny_base_by_id.get(source_card_id, source_card_id)
         if card_id not in card_ids:

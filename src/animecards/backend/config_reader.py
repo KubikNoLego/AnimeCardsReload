@@ -9,6 +9,7 @@ ENV_FILE = Path(__file__).resolve().parent / ".env"
 class Config(BaseSettings):
     BOT_TOKEN: SecretStr
     DB_URL: SecretStr
+    REDIS_URL: str = "redis://localhost:6379/0"
 
     api_host: str = "127.0.0.1"
     api_port: int = 8000

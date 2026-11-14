@@ -1,25 +1,5 @@
-class Settings:
+"""Compatibility re-export; new code should import from animecards.backend.bot.settings."""
 
+from animecards.backend.bot.settings import Settings
 
-    rarities = {
-            "C": 1,
-            "B": 2,
-            "S": 3,
-            "SR": 4,
-            "SSR": 5
-        }
-
-    class info:
-        channel= "https://t.me/animcrds"
-        chat = "https://t.me/+iuuTbq5hnVlkZTFi"
-    class referral:
-        reward_amount = 150
-    class gacha:
-        soft_pity = 80
-        soft_step = 0.001
-        pity_s = 10
-        pity_sr = 30
-        pity_ssr = 100
-        shiny_chance = 0.1
-        bonus_yen = 0.3
-        standard_banner_id = 1
+__all__ = ["Settings"]

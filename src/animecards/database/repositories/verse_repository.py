@@ -16,8 +16,9 @@ class VerseRepository(Repository):
         verses = await self.filter(self.model.name == name)
         return verses[0] if verses else None
 
-    async def find_daily(self) -> list[Verse]:
-        return await self.filter(self.model.daily == True)
+    async def find_daily(self) -> Verse | None:
+        verse = await self.filter(self.model.daily == True)
+        return verse[0] if verse else None
 
     async def list_all(self) -> list[Verse]:
         stmt = select(self.model).order_by(self.model.id)

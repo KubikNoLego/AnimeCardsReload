@@ -50,16 +50,20 @@ class Title(Base):
         return self.buffs.get(buff)
 
     @property
-    def time_skip(self) -> int | float | None:
+    def time_skip(self) -> float | None:
         return self.get_buff("time_skip")
 
     @property
-    def yen_boost(self) -> int | float | None:
+    def yen_boost(self) -> float | None:
         return self.get_buff("yen_boost")
 
     @property
-    def luck_boost(self) -> int | float | None:
+    def luck_boost(self) -> float | None:
         return self.get_buff("luck_boost")
+
+    @property
+    def shiny_boost(self) -> float | None:
+        return self.get_buff("shiny_boost")
 
     @property
     def name(self) -> str:
