@@ -33,6 +33,7 @@ class Item(Base):
     name: Mapped[str] = mapped_column(String(100), nullable=False)
     description: Mapped[str | None] = mapped_column(String, default=None)
     icon: Mapped[str | None] = mapped_column(String)
+    price: Mapped[int | None] = mapped_column(Integer, default=None)
     use_type: Mapped[ItemUseType] = mapped_column(
         SQLEnum(ItemUseType, name="item_use_type_enum"), nullable=False
     )

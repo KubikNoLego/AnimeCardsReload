@@ -14,12 +14,14 @@ from sqlalchemy import select
 from sqlalchemy.engine import make_url
 from sqlalchemy.ext.asyncio import async_sessionmaker, create_async_engine
 
+from animecards.backend.services.buffsservice import UserBuffs
+
 ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT / "src"))
 
 from animecards.backend.bot.utils.settings import Settings  # noqa: E402
 from animecards.backend.services.bannerservice import BannerService  # noqa: E402
-from animecards.backend.services.gachaservice import Gacha  # noqa: E402
+from animecards.backend.services.gachaservice import GachaService  # noqa: E402
 from animecards.database.models import Banner, BannerPity, Card, Rarity  # noqa: E402
 
 ENV_FILE = ROOT / "src" / "animecards" / "backend" / ".env"
@@ -83,7 +85,7 @@ def _print_pool(pool: list[Card]) -> None:
 
 
 def _simulate_opening(
-    gacha: Gacha,
+    gacha: GachaService,
     pool: list[Card],
     ssr_pity: int,
     sr_pity: int,
@@ -147,7 +149,7 @@ def _simulate_opening(
 async def _run_menu(database_url: str) -> None:
     engine = create_async_engine(_async_database_url(database_url))
     sessionmaker = async_sessionmaker(engine, expire_on_commit=False)
-    gacha = Gacha(sessionmaker)
+    gacha = GachaService(sessionmaker)
     banner_service = BannerService(sessionmaker)
 
     try:
@@ -268,7 +270,7 @@ async def _run_menu(database_url: str) -> None:
                 trials = _read_int("Количество проверок (минимум 1): ", minimum=1)
                 if trials is None:
                     continue
-                shiny_count = sum(gacha.select_shiny() for _ in range(trials))
+                shiny_count = sum(gacha.select_shiny(UserBuffs()) for _ in range(trials))
                 percentage = shiny_count / trials * 100
                 print(
                     f"Shiny: {shiny_count}/{trials} ({percentage:.2f}%), "

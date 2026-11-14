@@ -1,7 +1,7 @@
 import logging
 import httpx
 
-from animecards.backend.bot.models.opencard import OpenCardClientRequest
+from animecards.backend.bot.models.banner import OpenCardClientRequest
 from animecards.backend.services.abstract import HTTPService
 
 
@@ -9,7 +9,7 @@ from animecards.backend.services.abstract import HTTPService
 logger = logging.getLogger(__name__)
 
 
-class OpenCardServiceClient(HTTPService):
+class BannerServiceClient(HTTPService):
 
     async def get_cards_picture(self, cards: OpenCardClientRequest) -> bytes:
         async with httpx.AsyncClient() as client:

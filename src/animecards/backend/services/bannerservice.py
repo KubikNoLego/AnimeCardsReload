@@ -1,6 +1,8 @@
 from typing import Literal
 
 from sqlalchemy import and_, or_, select
+from sqlalchemy.ext.asyncio import AsyncSession
+from sqlalchemy.orm import lazyload, selectinload
 
 from animecards.database.models import Banner, BannerCard, BannerPity
 from animecards.database.models.cards import Card, Verse
@@ -44,48 +46,67 @@ class BannerService(Service):
         async with self.session() as session:
             return await BannerPityRepository(session).reset(user_id, banner_id)
 
-    async def get_card_pool(self, banner: Banner) -> list[Card]:
+    async def get_card_pool(
+        self, banner: Banner, *, session: AsyncSession | None = None
+    ) -> list[Card]:
+        if session is not None:
+            return await self._get_card_pool(session, banner)
+
         async with self.session() as session:
-            if banner.id != self.STANDARD_BANNER_ID:
-                stmt = (
-                    select(Card)
-                    .outerjoin(BannerCard, BannerCard.card_id == Card.id)
-                    .where(
-                        or_(
-                            BannerCard.banner_id == banner.id,
-                            and_(
-                                Card.card_type == CardType.STANDARD,
-                                Card.verse_id == banner.verse_id,
-                            ),
-                        )
+            return await self._get_card_pool(session, banner)
+
+    async def _get_card_pool(
+        self, session: AsyncSession, banner: Banner
+    ) -> list[Card]:
+        if banner.id != self.STANDARD_BANNER_ID:
+            stmt = (
+                select(Card)
+                .outerjoin(BannerCard, BannerCard.card_id == Card.id)
+                .where(
+                    or_(
+                        BannerCard.banner_id == banner.id,
+                        and_(
+                            Card.card_type == CardType.STANDARD,
+                            Card.verse_id == banner.verse_id,
+                        ),
                     )
                 )
-                result = await session.execute(stmt)
-                cards = list(result.scalars().all())
-                if not cards:
-                    raise LookupError(f"В баннере id={banner.id} нет карт")
-                return cards
-
-            daily_verse = await session.scalar(
-                select(Verse).where(Verse.daily.is_(True))
-            )
-            if daily_verse is None:
-                raise LookupError(
-                    "Отсутствует ежедневная вселенная для стандартного баннера"
-                )
-
-            result = await session.scalars(
-                select(Card).where(
-                    Card.verse_id == daily_verse.id,
-                    Card.card_type == CardType.STANDARD,
+                .options(
+                    lazyload("*"),
+                    selectinload(Card.verse),
+                    selectinload(Card.rarity),
                 )
             )
-            cards = list(result)
+            result = await session.execute(stmt)
+            cards = list(result.scalars().all())
             if not cards:
-                raise LookupError(
-                    "В ежедневной вселенной нет карт стандартного типа"
-                )
+                raise LookupError(f"В баннере id={banner.id} нет карт")
             return cards
+
+        daily_verse = await session.scalar(
+            select(Verse).where(Verse.daily.is_(True))
+        )
+        if daily_verse is None:
+            raise LookupError(
+                "Отсутствует ежедневная вселенная для стандартного баннера"
+            )
+
+        result = await session.scalars(
+            select(Card).where(
+                Card.verse_id == daily_verse.id,
+                Card.card_type == CardType.STANDARD,
+            ).options(
+                lazyload("*"),
+                selectinload(Card.verse),
+                selectinload(Card.rarity),
+            )
+        )
+        cards = list(result)
+        if not cards:
+            raise LookupError(
+                "В ежедневной вселенной нет карт стандартного типа"
+            )
+        return cards
 
     async def find_by_verse(self, verse_id: int) -> list[Banner]:
         async with self.session() as session:

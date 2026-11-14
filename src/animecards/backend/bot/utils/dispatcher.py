@@ -4,12 +4,28 @@ import logging
 from typing import Any
 
 from aiogram import Dispatcher
+from aiogram.fsm.storage.redis import RedisStorage
 from sqlalchemy.ext.asyncio import AsyncEngine, async_sessionmaker, AsyncSession
 
+from animecards.backend.config_reader import config
 from animecards.backend.bot.middlewares import ThrottlingMiddleware, UpdateUserMiddleware
-from animecards.backend.bot.services import ProfileImageService, ReferralImageService
-from animecards.backend.services import CardService, ReferralService, UserService
+from animecards.backend.bot.services import (
+    BannerImageService,
+    ProfileImageService,
+    ReferralImageService,
+)
+from animecards.backend.services import (
+    CardService,
+    ReferralService,
+    SeasonService,
+    UserService,
+    BannerService,
+    ShopService,
+)
+from animecards.backend.services.buffsservice import BuffsService
+from animecards.backend.services.gachaservice import GachaService
 from animecards.backend.services.profileservice import ProfileService
+from animecards.backend.services.verseservice import VerseService
 
 
 logger = logging.getLogger(__name__)
@@ -24,8 +40,15 @@ async def on_startup(
     dispatcher["profile_service"] = ProfileService(sessionmaker)
     dispatcher["profile_image_service"] = ProfileImageService(sessionmaker)
     dispatcher["card_service"] = CardService(sessionmaker)
+    dispatcher["season_service"] = SeasonService(sessionmaker)
     dispatcher["referral_service"] = ReferralService(sessionmaker)
     dispatcher["referral_image_service"] = ReferralImageService()
+    dispatcher["banner_image_service"] = BannerImageService()
+    dispatcher["banner_service"] = BannerService(sessionmaker)
+    dispatcher["buff_service"] = BuffsService(sessionmaker)
+    dispatcher["verse_service"] = VerseService(sessionmaker)
+    dispatcher["gacha_service"] = GachaService(sessionmaker)
+    dispatcher["shop_service"] = ShopService(sessionmaker)
     dispatcher["sessionmaker"] = sessionmaker
 
 
@@ -51,7 +74,9 @@ def setup_dispatcher(
     :param sessionmaker: фабрика асинхронных сессий БД.
     :param throttling_delay: задержка антиспама в секундах.
     """
-    dispatcher = Dispatcher()
+    dispatcher = Dispatcher(
+        storage=RedisStorage.from_url(config.REDIS_URL),
+    )
     dispatcher.startup.register(on_startup)
     dispatcher.shutdown.register(on_shutdown)
 

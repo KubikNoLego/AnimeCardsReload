@@ -32,6 +32,30 @@ class GachaHistoryRepository(Repository):
         )
         return entry
 
+    async def add_openings(
+        self,
+        user_id: int,
+        banner_id: int,
+        cards: list[tuple[int, bool]],
+    ) -> None:
+        self.session.add_all(
+            [
+                self.model(
+                    user_id=user_id,
+                    banner_id=banner_id,
+                    card_id=card_id,
+                    shiny=shiny,
+                )
+                for card_id, shiny in cards
+            ]
+        )
+        logger.info(
+            "Записана история гачи: user=%s banner=%s cards=%s",
+            user_id,
+            banner_id,
+            len(cards),
+        )
+
     async def find_by_user(
         self,
         user_id: int,

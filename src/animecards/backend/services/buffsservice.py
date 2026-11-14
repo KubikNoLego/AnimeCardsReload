@@ -1,41 +1,98 @@
+from collections.abc import Collection
+from dataclasses import dataclass
 
-from animecards.backend.bot.models.buffs import UserBuffs
+from sqlalchemy import select
+from sqlalchemy.ext.asyncio import AsyncSession
+from sqlalchemy.orm import lazyload
+
 from animecards.backend.services.abstract import Service
+from animecards.database.models.items import Item, UserItem
 from animecards.database.models.titles import Title
-from animecards.database.repositories.profile_repository import ProfileRepository
-from animecards.database.repositories.user_repository import UserRepository
+from animecards.database.models.users import Profile
+
+
+@dataclass
+class UserBuffs:
+    luck: float = 1.0
+    yen: float = 1.0
+    cooldown: float = 0.0
+    duplicator: bool = False
+    shiny: float = 0.0
+
+    @staticmethod
+    def format_percent(value: float) -> str:
+        sign = "+" if value >= 0 else "-"
+        return f"{sign}{abs(round(value * 100, 3))}%"
+
+    def __str__(self) -> str:
+        return "\n".join([
+            f"🍀 Бонус на удачу: {self.format_percent(self.luck - 1)}",
+            f"👝 Бонус на ¥: {self.format_percent(self.yen - 1)}",
+            f"⌛ Бонус на время открытия: "
+            f"{'+' if self.cooldown <= 0 else '-'}"
+            f"{abs(round(self.cooldown, 3))} мин.",
+            f"🎫 Дубликатор: {'✅' if self.duplicator else '❎'}",
+            f"✨ Shiny-бонус: {self.format_percent(self.shiny)}",
+        ])
+
 
 
 class BuffsService(Service):
 
 
-    async def get_buffs(self, user_id: int) -> UserBuffs:
-        buffs = UserBuffs()
+    async def get_buffs(
+        self, user_id: int, *, session: AsyncSession | None = None
+    ) -> UserBuffs:
+        if session is not None:
+            return await self._get_buffs(session, user_id)
 
         async with self.session() as session:
-            profilerepo  = ProfileRepository(session)
+            return await self._get_buffs(session, user_id)
 
-            profile  = await profilerepo.find_by_id(user_id)
-            if not profile:
-                raise LookupError("Нет профиля пользователя")
+    async def _get_buffs(
+        self, session: AsyncSession, user_id: int
+    ) -> UserBuffs:
+        buffs = UserBuffs()
+        result = await session.execute(
+            select(Profile.id, Title)
+            .outerjoin(Title, Title.id == Profile.title_id)
+            .where(Profile.id == user_id)
+            .options(lazyload("*"))
+        )
+        profile = result.one_or_none()
+        if profile is None:
+            raise LookupError("Нет профиля пользователя")
 
-            title = profile.title
-
-            buffs  = self.calculate_buffs(buffs, title)
-            return buffs
+        active_item_codes = set(
+            await session.scalars(
+                select(Item.code)
+                .join(UserItem, UserItem.item_id == Item.id)
+                .where(
+                    UserItem.user_id == user_id,
+                    UserItem.active.is_(True),
+                )
+            )
+        )
+        return self.calculate_buffs(buffs, profile[1], active_item_codes)
 
     @staticmethod
     def calculate_buffs(
-            buffs: UserBuffs,
-            title: Title | None
-        ) -> UserBuffs:
+        buffs: UserBuffs,
+        title: Title | None,
+        active_item_codes: Collection[str] = frozenset(),
+    ) -> UserBuffs:
         """Считает общие баффы пользователя"""
-        if title is None:
-            return buffs
+        if title is not None:
+            buffs.luck += title.luck_boost or 0
+            buffs.cooldown += title.time_skip or 0
+            buffs.yen += title.yen_boost or 0
+            buffs.shiny += title.shiny_boost or 0
 
-        buffs.luck += title.luck_boost or 0
-        buffs.cooldown += title.time_skip or 0
-        buffs.yen += title.yen_boost or 0
-        buffs.duplicator = False
+        if "luck_bonus" in active_item_codes:
+            buffs.luck += 0.3
+        if "yen_bonus" in active_item_codes:
+            buffs.yen += 0.4
+        if "duplicator" in active_item_codes:
+            buffs.duplicator = True
 
         return buffs
