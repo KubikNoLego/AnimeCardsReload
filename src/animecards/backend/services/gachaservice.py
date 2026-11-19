@@ -246,6 +246,7 @@ class GachaService(Service):
                 (card.card_type == CardType.STANDARD and shiny)
                 or (card.card_type == CardType.SEASONAL and user_card.level >= 3)
                 or (card.card_type == CardType.STANDARD and user_card.level >= 20)
+                or (user_card.shiny == True)
             ):
                 if card.has_shiny:
                     user_card.shiny = True

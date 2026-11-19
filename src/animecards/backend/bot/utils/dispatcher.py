@@ -1,6 +1,7 @@
 """Создание и настройка диспетчера бота."""
 
 import logging
+from datetime import timedelta
 from typing import Any
 
 from aiogram import Dispatcher
@@ -8,7 +9,10 @@ from aiogram.fsm.storage.redis import RedisStorage
 from sqlalchemy.ext.asyncio import AsyncEngine, async_sessionmaker, AsyncSession
 
 from animecards.backend.config_reader import config
-from animecards.backend.bot.middlewares import ThrottlingMiddleware, UpdateUserMiddleware
+from animecards.backend.bot.middlewares import (
+    ThrottlingMiddleware,
+    UpdateUserMiddleware,
+)
 from animecards.backend.bot.services import (
     BannerImageService,
     ProfileImageService,
@@ -21,6 +25,9 @@ from animecards.backend.services import (
     UserService,
     BannerService,
     ShopService,
+    UserCardService,
+    InventoryService,
+    ItemService,
 )
 from animecards.backend.services.buffsservice import BuffsService
 from animecards.backend.services.gachaservice import GachaService
@@ -47,7 +54,11 @@ async def on_startup(
     dispatcher["banner_service"] = BannerService(sessionmaker)
     dispatcher["buff_service"] = BuffsService(sessionmaker)
     dispatcher["verse_service"] = VerseService(sessionmaker)
+    dispatcher["rarity_service"] = RarityService(sessionmaker)
     dispatcher["gacha_service"] = GachaService(sessionmaker)
+    dispatcher["usercard_service"] = UserCardService(sessionmaker)
+    dispatcher["inventory_service"] = InventoryService(sessionmaker)
+    dispatcher["item_service"] = ItemService(sessionmaker)
     dispatcher["shop_service"] = ShopService(sessionmaker)
     dispatcher["sessionmaker"] = sessionmaker
 
@@ -67,15 +78,20 @@ async def on_shutdown(
 def setup_dispatcher(
     sessionmaker: async_sessionmaker[AsyncSession],
     *,
-    throttling_delay: float = 3.5,
+    throttling_delay: float = 2,
 ) -> Dispatcher:
     """Создаёт диспетчер, регистрирует события и мидлвари.
 
     :param sessionmaker: фабрика асинхронных сессий БД.
     :param throttling_delay: задержка антиспама в секундах.
     """
+    redis_ttl = timedelta(days=3)
     dispatcher = Dispatcher(
-        storage=RedisStorage.from_url(config.REDIS_URL),
+        storage=RedisStorage.from_url(
+            config.REDIS_URL,
+            state_ttl=redis_ttl,
+            data_ttl=redis_ttl,
+        ),
     )
     dispatcher.startup.register(on_startup)
     dispatcher.shutdown.register(on_shutdown)

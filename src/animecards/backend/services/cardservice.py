@@ -63,7 +63,6 @@ class CardService(Service):
     ) -> list[Card]:
         offset = max(offset, 0)
         limit = min(max(limit, 1), 100)
-        # -1 / 0 из трактуем как "Все"
         if verse_id is not None and verse_id <= 0:
             verse_id = None
         if rarity_id is not None and rarity_id <= 0:
