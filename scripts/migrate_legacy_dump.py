@@ -553,10 +553,10 @@ def build_target_rows(
                 "user_id": user_id,
                 "card_id": card_id,
                 "shiny": source_card_id in shiny_base_by_id,
-                "level": 1,
+                "quantity": 1,
             }
         else:
-            usercard["level"] += 1
+            usercard["quantity"] += 1
             usercard["shiny"] |= source_card_id in shiny_base_by_id
 
     usercards = list(usercards_by_owner_card.values())

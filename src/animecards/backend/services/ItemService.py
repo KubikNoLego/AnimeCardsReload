@@ -206,7 +206,7 @@ class ItemService(Service):
                 user_id=user.id,
                 card_id=card.id,
                 shiny=False,
-                level=1,
+                quantity=1,
             )
         )
 

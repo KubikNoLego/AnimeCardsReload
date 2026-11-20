@@ -233,19 +233,24 @@ class GachaService(Service):
             user_card = user_cards_by_id.get(card.id)
             if not user_card:
                 session.add(
-                    UserCard(user_id=user_id, card_id=card.id, level=1, shiny=shiny)
+                    UserCard(
+                        user_id=user_id,
+                        card_id=card.id,
+                        quantity=1,
+                        shiny=shiny,
+                    )
                 )
                 display_cards.append((card, shiny))
                 if not is_seasonal:
                     yens += card.price(shiny)
                 continue
 
-            user_card.level += 1
+            user_card.quantity += 1
 
             if (
                 (card.card_type == CardType.STANDARD and shiny)
-                or (card.card_type == CardType.SEASONAL and user_card.level >= 3)
-                or (card.card_type == CardType.STANDARD and user_card.level >= 20)
+                or (card.card_type == CardType.SEASONAL and user_card.quantity >= 3)
+                or (card.card_type == CardType.STANDARD and user_card.quantity >= 20)
                 or (user_card.shiny == True)
             ):
                 if card.has_shiny:

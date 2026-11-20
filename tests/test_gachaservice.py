@@ -124,7 +124,7 @@ async def test_duplicate_of_existing_shiny_card_keeps_shiny_price(
         has_shiny=True,
         price=lambda shiny: 150 if shiny else 100,
     )
-    user_card = SimpleNamespace(card_id=20, level=1, shiny=True)
+    user_card = SimpleNamespace(card_id=20, quantity=1, shiny=True)
     session = MagicMock()
     session.scalars = AsyncMock(return_value=[user_card])
 
@@ -138,7 +138,7 @@ async def test_duplicate_of_existing_shiny_card_keeps_shiny_price(
 
     assert (yens, bonus) == (150, 45)
     assert display_cards == [(card, True)]
-    assert user_card.level == 2
+    assert user_card.quantity == 2
     session.scalars.assert_awaited_once()
     assert "Карты выданы" in caplog.text
 

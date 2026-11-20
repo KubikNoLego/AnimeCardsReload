@@ -26,6 +26,7 @@ from animecards.backend.services import (
     BannerService,
     ShopService,
     ItemService,
+    InventoryService,
 )
 from animecards.backend.services.buffsservice import BuffsService
 from animecards.backend.services.gachaservice import GachaService
@@ -54,6 +55,7 @@ async def on_startup(
     dispatcher["verse_service"] = VerseService(sessionmaker)
     dispatcher["gacha_service"] = GachaService(sessionmaker)
     dispatcher["item_service"] = ItemService(sessionmaker)
+    dispatcher["inventory_service"] = InventoryService(sessionmaker)
     dispatcher["shop_service"] = ShopService(sessionmaker)
     dispatcher["sessionmaker"] = sessionmaker
 

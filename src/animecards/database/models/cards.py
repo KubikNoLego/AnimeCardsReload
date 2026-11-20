@@ -121,7 +121,7 @@ class UserCard(Base):
     )
 
     shiny: Mapped[bool] = mapped_column(Boolean, default=False)
-    level: Mapped[int] = mapped_column(Integer, nullable=False, default=1)
+    quantity: Mapped[int] = mapped_column(Integer, nullable=False, default=1)
     obtained_at: Mapped[datetime] = mapped_column(
         DateTime(timezone=True), default=func.now(), nullable=False
     )

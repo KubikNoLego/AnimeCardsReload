@@ -9,6 +9,7 @@ from .seasonservice import SeasonService
 from .gachaservice import GachaService
 from .itemservice import ItemService
 from .shopservice import ShopService
+from .inventoryservice import InventoryService
 
 __all__ = [
     "CardService",
@@ -22,4 +23,5 @@ __all__ = [
     "GachaService",
     "ItemService",
     "ShopService",
+    "InventoryService",
 ]
