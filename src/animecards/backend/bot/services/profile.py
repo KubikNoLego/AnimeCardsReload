@@ -1,4 +1,5 @@
 from datetime import datetime, timezone
+from html import escape as html_escape
 from pathlib import Path
 
 from httpx import ConnectError
@@ -124,19 +125,19 @@ class ProfileImageService(Service):
         vip_line = "\n⭐ VIP активен" if request.vip else ""
 
         return PROFILE.format(
-            username = request.username,
-            usertitle = request.usertitle,
+            username = html_escape(request.username),
+            usertitle = html_escape(request.usertitle),
             vip_line = vip_line,
-            id = request.id,
-            balance = common.balance,
-            collection_percentage = common.collection_percentage,
-            collection_value = common.collection_value,
-            shiny = common.shiny,
-            playtime = common.playtime,
-            season_title = request.season_title,
-            clan = season.clan,
-            season_top = season.season_top,
-            win_loss = season.win_loss
+            id = html_escape(request.id),
+            balance = html_escape(common.balance),
+            collection_percentage = html_escape(common.collection_percentage),
+            collection_value = html_escape(common.collection_value),
+            shiny = html_escape(common.shiny),
+            playtime = html_escape(common.playtime),
+            season_title = html_escape(request.season_title),
+            clan = html_escape(season.clan),
+            season_top = html_escape(season.season_top),
+            win_loss = html_escape(season.win_loss)
         )
 
     @staticmethod

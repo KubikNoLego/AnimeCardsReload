@@ -30,6 +30,8 @@ class TitleSortEnum(str, Enum):
     RARITY = "rarity"
 
 class UserCardState(PaginationState):
+    per_page: int = 1
+
     rarity: int | None = Field(default=None, ge=1)
     verse: int | None = Field(default=None, ge=1)
 

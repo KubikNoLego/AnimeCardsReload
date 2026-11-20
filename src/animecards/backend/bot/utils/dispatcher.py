@@ -31,6 +31,7 @@ from animecards.backend.services import (
 from animecards.backend.services.buffsservice import BuffsService
 from animecards.backend.services.gachaservice import GachaService
 from animecards.backend.services.profileservice import ProfileService
+from animecards.backend.services.rarityservice import RarityService
 from animecards.backend.services.verseservice import VerseService
 
 
@@ -47,6 +48,7 @@ async def on_startup(
     dispatcher["profile_image_service"] = ProfileImageService(sessionmaker)
     dispatcher["card_service"] = CardService(sessionmaker)
     dispatcher["season_service"] = SeasonService(sessionmaker)
+    dispatcher["rarity_service"] = RarityService(sessionmaker)
     dispatcher["referral_service"] = ReferralService(sessionmaker)
     dispatcher["referral_image_service"] = ReferralImageService()
     dispatcher["banner_image_service"] = BannerImageService()
