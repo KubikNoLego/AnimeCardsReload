@@ -1,5 +1,3 @@
-"""Сервис для записи и получения истории открытий."""
-
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from animecards.database.models import GachaHistory

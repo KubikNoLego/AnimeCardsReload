@@ -16,6 +16,7 @@ class Settings:
 
     class gacha:
         open_cost = 150
+        title_open_cost = 50
         soft_pity = 80
         soft_step = 0.001
         pity_s = 10

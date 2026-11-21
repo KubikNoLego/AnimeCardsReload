@@ -11,6 +11,7 @@ from sqlalchemy import (
     ForeignKey,
     Integer,
     String,
+    UniqueConstraint,
     func,
 )
 from sqlalchemy.orm import Mapped, mapped_column, relationship
@@ -129,4 +130,12 @@ class UserCard(Base):
     user: Mapped["User"] = relationship("User", back_populates="inventory")
     card: Mapped["Card"] = relationship(
         "Card", back_populates="owners", lazy="selectin"
+    )
+
+    __table_args__ = (
+        UniqueConstraint(
+            "user_id",
+            "card_id",
+            name="uq_user_card",
+        ),
     )

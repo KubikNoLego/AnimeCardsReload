@@ -237,14 +237,15 @@ class GachaService(Service):
         for card, shiny in cards:
             user_card = user_cards_by_id.get(card.id)
             if not user_card:
-                session.add(
-                    UserCard(
-                        user_id=user_id,
-                        card_id=card.id,
-                        quantity=1,
-                        shiny=shiny,
-                    )
-                )
+                user_card = UserCard(
+                                user_id=user_id,
+                                card_id=card.id,
+                                quantity=1,
+                                shiny=shiny,
+                            )
+                session.add(user_card)
+                user_cards_by_id[card.id] = user_card
+                
                 display_cards.append((card, shiny))
                 if not is_seasonal:
                     yens += card.price(shiny)
@@ -256,7 +257,6 @@ class GachaService(Service):
                 (card.card_type == CardType.STANDARD and shiny)
                 or (card.card_type == CardType.SEASONAL and user_card.quantity >= 3)
                 or (card.card_type == CardType.STANDARD and user_card.quantity >= 20)
-                or (user_card.shiny == True)
             ):
                 if card.has_shiny:
                     user_card.shiny = True
@@ -307,7 +307,7 @@ class GachaService(Service):
         )
         async with self.session() as session:
             user = await session.scalar(
-                select(User).where(User.id == user_id).options(lazyload("*"))
+                select(User).where(User.id == user_id).options(lazyload("*")).with_for_update()
             )
 
             if not user:
@@ -400,8 +400,8 @@ class GachaService(Service):
                 user_id,
             )
 
-            bonus_from_luck = yens - int(yens * buffs.luck)
-            user.balance += yens + bonus + bonus_from_luck
+            bonus_from_buff = int(yens * buffs.yen)
+            user.balance += yens + bonus + bonus_from_buff
 
             await self.add_to_history(session, user_id, banner_id, cards)
 
@@ -409,11 +409,20 @@ class GachaService(Service):
                 "Баннер открыт: user=%s banner=%s cards=%s yens=%s bonus=%s",
                 user_id, banner_id, len(cards), yens, bonus,
             )
-            return yens, bonus_from_luck, bonus, cards
+            return yens, bonus_from_buff, bonus, cards
 
     async def open_title(self, user_id: int) -> Title:
 
         async with self.session() as session:
+            user = await session.scalar(
+                        select(User).where(User.id == user_id).options(lazyload("*"))
+                    )
+            if not user:
+                raise LookupError("Пользователя не существует")
+
+            if user.balance < Settings.gacha.title_open_cost:
+                raise ValueError("Недостаточно йен для открытия титула")
+
             rarities = await RarityService(self.sessionmaker).get_rarities(
                             session=session
                         )
@@ -453,6 +462,8 @@ class GachaService(Service):
             await UserTitleRepository(session).grant_title(
                 user_id, title.id
             )
+
+            user.balance -= Settings.gacha.title_open_cost
 
             logger.info(
                 "Титул открыт: user=%s title=%s rarity=%s",
