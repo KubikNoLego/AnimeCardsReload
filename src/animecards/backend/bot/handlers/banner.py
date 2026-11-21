@@ -24,6 +24,7 @@ logger = logging.getLogger(__name__)
 
 router = Router()
 
+
 def format_pity(pity: BannerPity):
     pities_text = ''
     pities_text += f"<b>S {pity.s} / {settings.gacha.pity_s}</b>"
@@ -150,8 +151,6 @@ async def _(
     except ValueError as error:
         await callback.answer(str(error), show_alert=True)
         return
-
-    await callback.answer()
 
     banner = next(banner for banner in active_banners if banner.id == banner_id)
     pity = await banner_service.find_pity(callback.from_user.id, banner_id)

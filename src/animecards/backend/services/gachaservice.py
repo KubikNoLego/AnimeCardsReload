@@ -411,7 +411,7 @@ class GachaService(Service):
             )
             return yens, bonus_from_buff, bonus, cards
 
-    async def open_title(self, user_id: int) -> Title:
+    async def open_title(self, user_id: int) -> tuple[Title, bool]:
 
         async with self.session() as session:
             user = await session.scalar(
@@ -439,7 +439,7 @@ class GachaService(Service):
                 BannerPity(
                     user_id=0,
                     banner_id=0,
-                    ssr=0,
+                    ssr=85,
                     sr=0,
                     s=0
                 ), 
@@ -459,7 +459,7 @@ class GachaService(Service):
 
             title = random.choice(droppable)
 
-            await UserTitleRepository(session).grant_title(
+            is_new = await UserTitleRepository(session).grant_title(
                 user_id, title.id
             )
 
@@ -469,4 +469,4 @@ class GachaService(Service):
                 "Титул открыт: user=%s title=%s rarity=%s",
                 user_id, title.id, rarity.id,
             )
-            return title
+            return title, is_new

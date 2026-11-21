@@ -67,13 +67,13 @@ class UserTitleRepository(Repository):
         result = await self.session.execute(stmt)
         return result.scalar_one_or_none()
 
-    async def grant_title(self, user_id: int, title_id: int) -> UserTitle:
+    async def grant_title(self, user_id: int, title_id: int) -> bool:
         exists = await self.find_user_title(user_id, title_id)
 
         if exists is not None:
-            return exists
+            return False
 
         entry = self.model(user_id=user_id, title_id=title_id)
         self.session.add(entry)
         await self.session.flush()
-        return entry
+        return True

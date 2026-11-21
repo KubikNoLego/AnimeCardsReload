@@ -2,7 +2,9 @@ from typing import Literal
 
 from aiogram.filters.callback_data import CallbackData
 
-
+class PaginationSelectCallback(CallbackData, prefix="invselect"):
+    category: Literal["titles"]
+    page: int = 0
 class PaginationCallback(CallbackData, prefix="inv"):
     category: Literal["usercards", "titles", "items"]
     step: int

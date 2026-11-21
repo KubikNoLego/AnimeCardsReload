@@ -45,6 +45,7 @@ class ItemState(PaginationState):
 
 
 class TitleState(PaginationState):
+    per_page: int = 1
     rarity: int | None = Field(default=None, ge=1)
 
     sort_by: TitleSortEnum = TitleSortEnum.RARITY

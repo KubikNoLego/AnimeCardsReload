@@ -3,7 +3,7 @@ from aiogram import F, Router
 from aiogram.types import CallbackQuery, FSInputFile, InputMediaPhoto
 from aiogram.fsm.context import FSMContext
 
-from animecards.backend.bot.keyboards.data.pagination import PaginationCallback, PaginationResetCallback, PaginationSortCallback, PaginationSortChangeCallback, SortCallback
+from animecards.backend.bot.keyboards.data.pagination import PaginationCallback, PaginationResetCallback, PaginationSelectCallback, PaginationSortCallback, PaginationSortChangeCallback, SortCallback
 from animecards.backend.bot.keyboards.pagination import (
     inventories_kb,
     inventory_options_kb,
@@ -12,10 +12,12 @@ from animecards.backend.bot.keyboards.pagination import (
 )
 from animecards.backend.bot.models.pagination import ItemState, TitleState, UserCardState
 from animecards.backend.bot.states.pagination import Pagination
+from animecards.backend.bot.utils.format import format_title_buffs
 from animecards.backend.services.inventoryservice import InventoryService
+from animecards.backend.services.profileservice import ProfileService
 from animecards.backend.services.rarityservice import RarityService
+from animecards.backend.services.titleservice import TitleService
 from animecards.backend.services.verseservice import VerseService
-from animecards.database.models.cards import UserCard
 
 
 router = Router()
@@ -47,12 +49,12 @@ async def render_inventory(
     inventory_service: InventoryService,
     total: int,
 ) -> None:
+    total_pages = (total + filters.per_page - 1) // filters.per_page
     match category:
         case "usercards":
             usercards = await inventory_service.get_user_cards(
                 callback.from_user.id, filters
             )
-            total_pages = (total + filters.per_page - 1) // filters.per_page
             if not usercards:
                 await callback.message.edit_text(
                     "🗃️ Инвентарь карт пуст.",
@@ -106,11 +108,14 @@ async def render_inventory(
             entries = await inventory_service.get_user_titles(
                 callback.from_user.id, filters
             )
-            lines = [
-                f"{entry.title.name} — {entry.title.rarity.name}"
-                for entry in entries
-            ]
-            title = "👑 Титулы"
+            title = entries[0].title
+            await callback.message.edit_text(
+                f"👑 Титулы\n<b>{title.name}</b>\n<blockquote>{format_title_buffs(title.buffs)}</blockquote>",
+                reply_markup=inventory_page_kb(
+                    category, filters.page, total_pages
+                )
+            )
+            return
         case _:
             await callback.answer("Неизвестный инвентарь", show_alert=True)
             return
@@ -361,3 +366,50 @@ async def reset_inventory_filters(
     )
 
     await callback.answer("Фильтры сброшены")
+
+@router.callback_query(PaginationSelectCallback.filter())
+async def _(
+    callback: CallbackQuery,
+    callback_data: PaginationSelectCallback,
+    state: FSMContext,
+    profile_service: ProfileService,
+    title_service: TitleService,
+    inventory_service: InventoryService
+):
+    category, page = callback_data.category, callback_data.page
+
+    model = PAGINATION_MODELS.get(category)
+    if model is None:
+        await callback.answer("Неизвестный инвентарь", show_alert=True)
+        return
+
+    data = await state.get_data()
+    filters = model.model_validate(data.get(category, {}))
+
+    filters.page = page
+
+    total = await inventory_service.count_user_titles(callback.from_user.id,filters)
+
+    if total == 0:
+        await callback.answer("Не хватает предетов для выбора", show_alert=True)
+        return
+
+    total_pages = total
+
+    filters.page = max(0, min(page, total_pages - 1))
+
+    match category:
+        case "titles":
+            titles = await inventory_service.get_user_titles(callback.from_user.id, filters)
+
+            if not titles:
+                await callback.answer("Титул не найден", show_alert=True)
+                return
+
+            title = titles[0].title
+
+            await profile_service.set_title(callback.from_user.id, title.id)
+
+            await callback.answer(f"Выбран титул: {title.name}")
+
+            await callback.message.delete()
