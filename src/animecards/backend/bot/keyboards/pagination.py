@@ -1,6 +1,7 @@
 from aiogram.types import InlineKeyboardButton
 from aiogram.utils.keyboard import InlineKeyboardBuilder
 
+from animecards.backend.bot.keyboards.base import back
 from animecards.backend.bot.keyboards.data.pagination import PaginationCallback, PaginationResetCallback, PaginationSortCallback, PaginationSortChangeCallback, SortCallback
 from animecards.backend.bot.models.pagination import OrderEnum
 
@@ -155,13 +156,11 @@ def inventory_sort_kb(category: str, filters):
         )
     )
 
-    builder.button(
-        text="🔙 Назад",
-        callback_data=PaginationCallback(
+    builder.attach(InlineKeyboardBuilder.from_markup(back(PaginationCallback(
             category=category,
-            step=0,
-        )
-    )
+            step=0
+        ).pack())))
+
 
     builder.adjust(1)
 
@@ -225,14 +224,11 @@ def inventory_options_kb(
     if total_pages:
         builder.row(*navigation)
 
-    builder.row(
-        InlineKeyboardButton(
-            text="🔙 Назад",
-            callback_data=SortCallback(
-                category=category
-            ).pack(),
-        )
-    )
+    builder.attach(InlineKeyboardBuilder.from_markup(back(PaginationCallback(
+            category=category,
+            step=0
+        ).pack())))
+
 
     return builder.as_markup()
 

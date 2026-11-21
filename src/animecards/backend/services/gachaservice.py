@@ -13,9 +13,14 @@ from animecards.backend.services.rarityservice import RarityService
 from animecards.database.models.banners import Banner, BannerPity
 from animecards.database.models.cards import Card, Rarity, UserCard
 from animecards.database.models.enums import CardType
+from animecards.database.models.titles import Title, UserTitle
 from animecards.database.models.users import User
 from animecards.database.repositories.gacha_history_repository import (
     GachaHistoryRepository,
+)
+from animecards.database.repositories.title_repository import (
+    TitleRepository,
+    UserTitleRepository,
 )
 from animecards.backend.services.abstract import Service
 
@@ -405,3 +410,52 @@ class GachaService(Service):
                 user_id, banner_id, len(cards), yens, bonus,
             )
             return yens, bonus_from_luck, bonus, cards
+
+    async def open_title(self, user_id: int) -> Title:
+
+        async with self.session() as session:
+            rarities = await RarityService(self.sessionmaker).get_rarities(
+                            session=session
+                        )
+            if not rarities:
+                logger.error("Не настроены редкости для открытия гачи")
+                raise LookupError("Редкостей должно быть > 0")
+            self.rarities = {rarity.id: rarity for rarity in rarities}
+
+            buffs = await BuffsService(self.sessionmaker).get_buffs(
+                            user_id, session=session
+                        )
+
+            rarity = self.select_rarity(
+                BannerPity(
+                    user_id=0,
+                    banner_id=0,
+                    ssr=0,
+                    sr=0,
+                    s=0
+                ), 
+                buffs
+            )
+
+            titles = await TitleRepository(session).find_by_rarity(rarity.id)
+            droppable = [title for title in titles if title.droppable]
+            if not droppable:
+                logger.error(
+                    "Нет доступных для дропа титулов с редкостью id=%s",
+                    rarity.id,
+                )
+                raise LookupError(
+                    f"Нет доступных титулов с редкостью {rarity.name}"
+                )
+
+            title = random.choice(droppable)
+
+            await UserTitleRepository(session).grant_title(
+                user_id, title.id
+            )
+
+            logger.info(
+                "Титул открыт: user=%s title=%s rarity=%s",
+                user_id, title.id, rarity.id,
+            )
+            return title
