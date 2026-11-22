@@ -1,4 +1,4 @@
-from aiogram.types import InlineKeyboardButton
+from aiogram.types import DisabledButton, InlineKeyboardButton
 from aiogram.utils.keyboard import InlineKeyboardBuilder
 
 from animecards.backend.bot.keyboards.base import back
@@ -45,6 +45,7 @@ def inventory_page_kb(category: str, page: int, total_pages: int):
             InlineKeyboardButton(
                 text=f"{page + 1}/{total_pages}",
                 callback_data="ignore",
+                disabled=DisabledButton()
             )
         )
 

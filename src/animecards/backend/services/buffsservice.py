@@ -1,14 +1,16 @@
 from collections.abc import Collection
 from dataclasses import dataclass
+from datetime import datetime, timezone
 
 from sqlalchemy import select
 from sqlalchemy.ext.asyncio import AsyncSession
 from sqlalchemy.orm import lazyload
 
 from animecards.backend.services.abstract import Service
+from animecards.backend.bot.settings import Settings
 from animecards.database.models.items import Item, UserItem
 from animecards.database.models.titles import Title
-from animecards.database.models.users import Profile
+from animecards.database.models.users import Profile, User, VipSubscription
 
 
 @dataclass
@@ -73,15 +75,28 @@ class BuffsService(Service):
                 )
             )
         )
-        return self.calculate_buffs(buffs, profile[1], active_item_codes)
+        vip_subscription = await session.scalar(
+            select(VipSubscription).where(VipSubscription.user_id == user_id)
+        )
+        if vip_subscription is not None and vip_subscription.end_date is not None:
+            if vip_subscription.end_date.tzinfo is None:
+                end_date = vip_subscription.end_date.replace(tzinfo=timezone.utc)
+            else:
+                end_date = vip_subscription.end_date
+            user_vip = end_date > datetime.now(timezone.utc)
+        else:
+            user_vip = False
+        
+        return self.calculate_buffs(buffs, profile[1], active_item_codes, user_vip)
 
     @staticmethod
     def calculate_buffs(
         buffs: UserBuffs,
         title: Title | None,
         active_item_codes: Collection[str] = frozenset(),
+        user_vip: bool | None = None,
     ) -> UserBuffs:
-        """Считает общие баффы пользователя"""
+        """Считает общие баффы пользователя (включая VIP-баффы)"""
         if title is not None:
             buffs.luck += title.luck_boost or 0
             buffs.cooldown += title.time_skip or 0
@@ -94,5 +109,12 @@ class BuffsService(Service):
             buffs.yen += 0.4
         if "duplicator" in active_item_codes:
             buffs.duplicator = True
+
+        if user_vip:
+            if Settings.vip is not None:
+                vip = Settings.vip
+                buffs.luck += vip.luck_bonus
+                buffs.yen += vip.yen_bonus_percent
+                buffs.cooldown -= vip.standard_banner_time_reduction
 
         return buffs

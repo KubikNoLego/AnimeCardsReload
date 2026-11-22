@@ -122,7 +122,7 @@ class ProfileImageService(Service):
         common = request.common_stats
         season = request.season_stats
 
-        vip_line = "\n⭐ VIP активен" if request.vip else ""
+        vip_line = "\n⭐ VIP" if request.vip else ""
 
         return PROFILE.format(
             username = html_escape(request.username),

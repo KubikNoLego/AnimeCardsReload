@@ -94,7 +94,7 @@ async def _(
                 ),
                 pities = formated_pity,
                 free_spins = 0,
-                cost = settings.gacha.open_cost
+                cost = (settings.gacha.open_cost if not user.vip else f"<s>{settings.gacha.open_cost}</s> {int(settings.gacha.open_cost * (1-settings.vip.seasonal_banner_discount))}")
             )
 
     keyboard = open_banner(banner_id, 1, 10)
@@ -158,6 +158,8 @@ async def _(
         raise LookupError(
             f"Счётчик гаранта не найден после открытия баннера id={banner_id}"
         )
+
+    await callback.answer("Создаём изображение с результатами...")
 
     try:
         picture = await banner_image_service.get_cards_picture(

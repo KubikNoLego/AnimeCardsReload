@@ -6,6 +6,7 @@ from .shop import router as shop_router
 from .banner import router as banner_router
 from .pagination import router as inv_router
 from .titles import router as titles_router
+from .vip import router as vip_router
 
 def setup_routers(dp: Dispatcher):
     """Подключает все роутера к диспетчеру."""
@@ -15,3 +16,4 @@ def setup_routers(dp: Dispatcher):
     dp.include_router(banner_router)
     dp.include_router(inv_router)
     dp.include_router(titles_router)
+    dp.include_router(vip_router)

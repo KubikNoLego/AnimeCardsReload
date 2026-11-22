@@ -13,7 +13,7 @@ class ProfileServiceClient(HTTPService):
     async def get_profile_picture(self, profile: ProfileClientRequest) -> bytes:
         async with httpx.AsyncClient() as client:
             response = await client.post(
-                f"{self.base_url}/render?profile_card",
+                f"{self.base_url}/render/profile",
                 json={"context":profile.model_dump(mode="json")},
             )
             response.raise_for_status()

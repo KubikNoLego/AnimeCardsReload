@@ -4,7 +4,7 @@ from datetime import datetime, timedelta, timezone
 
 from sqlalchemy import or_, select, update
 from sqlalchemy.ext.asyncio import AsyncSession
-from sqlalchemy.orm import lazyload
+from sqlalchemy.orm import lazyload, selectinload
 
 from animecards.backend.bot.settings import Settings
 from animecards.backend.services.bannerservice import BannerService
@@ -307,7 +307,7 @@ class GachaService(Service):
         )
         async with self.session() as session:
             user = await session.scalar(
-                select(User).where(User.id == user_id).options(lazyload("*")).with_for_update()
+                select(User).where(User.id == user_id).options(selectinload(User.vip)).with_for_update()
             )
 
             if not user:
@@ -379,7 +379,7 @@ class GachaService(Service):
                     raise ValueError("Стандартный баннер пока недоступен")
                 user.next_open_at = next_open_at
             else:
-                required_balance = Settings.gacha.open_cost * amount
+                required_balance = int(Settings.gacha.open_cost if not user.vip else Settings.gacha.open_cost * (1 - Settings.vip.seasonal_banner_discount)) * amount
                 new_balance = await session.scalar(
                     update(User)
                     .where(

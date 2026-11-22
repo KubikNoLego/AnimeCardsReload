@@ -87,8 +87,13 @@ async def test_inventory_service_counts_and_paginates_each_inventory(
             await session.flush()
             session.add_all(
                 [
+                    Card(id=2, name="Another Character", verse_id=1, rarity_id=1, icon="character.png", shiny_icon=None, droppable=True),
+                ]
+            )
+            session.add_all(
+                [
                     UserCard(user_id=1, card_id=1, shiny=False, quantity=5),
-                    UserCard(user_id=1, card_id=1, shiny=False, quantity=2),
+                    UserCard(user_id=1, card_id=2, shiny=False, quantity=2),
                 ]
             )
 

@@ -28,3 +28,12 @@ class Settings:
 
     class shop:
         items = (1,2,3,4,5)
+
+    class vip:
+        price = 67
+        title = 100
+        unique_title_id = 100
+        yen_bonus_percent = 0.15
+        luck_bonus = 0.1
+        standard_banner_time_reduction = 10
+        seasonal_banner_discount = 0.2

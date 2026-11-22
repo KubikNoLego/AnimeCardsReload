@@ -49,7 +49,7 @@ async def test_active_item_buffs_are_added_to_user_buffs(tmp_path) -> None:
                 ]
             )
 
-        buffs = await BuffsService(sessionmaker).get_buffs(user_id=1)
+        buffs = await BuffsService(sessionmaker).get_buffs(user_id=1, session=session)
 
         assert buffs.luck == 1.3
         assert buffs.yen == 1.4
@@ -83,7 +83,7 @@ async def test_inactive_item_buffs_are_not_applied(tmp_path) -> None:
                 UserItem(user_id=1, item_id=2, amount=1, active=False)
             )
 
-        buffs = await BuffsService(sessionmaker).get_buffs(user_id=1)
+        buffs = await BuffsService(sessionmaker).get_buffs(user_id=1, session=session)
 
         assert buffs.luck == 1.0
     finally:
