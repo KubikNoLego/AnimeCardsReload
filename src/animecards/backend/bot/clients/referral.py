@@ -14,8 +14,8 @@ class ReferralServiceClient(HTTPService):
     async def get_qr_picture(self, referral: ReferralQR) -> bytes:
         async with httpx.AsyncClient() as client:
             response = await client.post(
-                f"{self.base_url}/render?template=referral_qr",
-                json=referral.model_dump(mode="json"),
+                f"{self.base_url}/render?referral_qr",
+                json={"context":referral.model_dump(mode="json")},
             )
             response.raise_for_status()
             logger.debug("Ответ сервера рендеринга для пользователя: %s", referral.username)

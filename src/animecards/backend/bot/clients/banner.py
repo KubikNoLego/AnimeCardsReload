@@ -14,8 +14,8 @@ class BannerServiceClient(HTTPService):
     async def get_cards_picture(self, cards: OpenCardClientRequest) -> bytes:
         async with httpx.AsyncClient() as client:
             response = await client.post(
-                f"{self.base_url}/render?template=open_card",
-                json=cards.model_dump(mode="json"),
+                f"{self.base_url}/render/open_card",
+                json={"context":cards.model_dump(mode="json")},
             )
             response.raise_for_status()
             logger.debug("Ответ сервера рендеринга для пользователя: %s", cards.user_id)
