@@ -92,7 +92,8 @@ async def _(
         try:
             await callback.message.delete()
         except TelegramBadRequest:
-            await callback.answer()
+            pass
+        await callback.answer()
         return
 
     text = SEASON_BANNER.format(
@@ -127,7 +128,8 @@ async def _(
     try:
         await callback.message.delete()
     except TelegramBadRequest:
-        await callback.answer()
+        pass
+    await callback.answer()
 
 @router.callback_query(BannerOpenData.filter())
 async def _(
@@ -217,4 +219,4 @@ async def _(
     try:
         await callback.message.delete()
     except TelegramBadRequest:
-        await callback.answer()
+        pass

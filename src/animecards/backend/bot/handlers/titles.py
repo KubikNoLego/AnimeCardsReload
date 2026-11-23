@@ -36,6 +36,8 @@ async def _(callback: CallbackQuery, profile_service: ProfileService):
     try:
         await callback.message.delete()
     except TelegramBadRequest:
+        pass
+    finally:
         await callback.answer()
 
 @router.callback_query(F.data == "open_title")
@@ -44,3 +46,4 @@ async def _(callback: CallbackQuery, gacha_service: GachaService):
     title, is_new = await gacha_service.open_title(callback.from_user.id)
     await callback.message.answer(f"<b>{"🆕 " if is_new else ''}{title.name}</b>\n<blockquote>{format_title_buffs(title.buffs)}</blockquote>", reply_markup=spin_again_keyboard())
     await callback.message.delete()
+    await callback.answer()

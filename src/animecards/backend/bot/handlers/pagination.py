@@ -89,6 +89,7 @@ async def render_inventory(
                     reply_markup=reply_markup,
                 )
                 await callback.message.delete()
+            await callback.answer()
             return
         case "items":
             entries = await inventory_service.get_user_items(
@@ -111,6 +112,7 @@ async def render_inventory(
                     category, filters.page, total_pages
                 )
             )
+            await callback.answer()
             return
         case _:
             await callback.answer("Неизвестный инвентарь", show_alert=True)
@@ -127,6 +129,7 @@ async def render_inventory(
             category, filters.page, total_pages
         ),
     )
+    await callback.answer()
 
 
 @router.callback_query(PaginationCallback.filter())
@@ -227,6 +230,7 @@ async def _(callback: CallbackQuery, callback_data: SortCallback, state: FSMCont
 
     await callback.message.answer("Выберите параметры сортировки", reply_markup=inventory_sort_kb(category, filters))
     await callback.message.delete()
+    await callback.answer()
 
 @router.callback_query(PaginationSortChangeCallback.filter())
 async def sort_change_handler(
@@ -276,6 +280,7 @@ async def sort_change_handler(
     keyboard = inventory_sort_kb(category, filters)
 
     await callback.message.edit_reply_markup(reply_markup=keyboard)
+    await callback.answer()
 
 @router.callback_query(PaginationSortCallback.filter())
 async def _(
@@ -319,6 +324,7 @@ async def _(
     )
 
     await callback.message.edit_reply_markup(reply_markup=keyboard)
+    await callback.answer()
 
 @router.callback_query(PaginationResetCallback.filter())
 async def reset_inventory_filters(
@@ -369,7 +375,6 @@ async def _(
     callback_data: PaginationSelectCallback,
     state: FSMContext,
     profile_service: ProfileService,
-    title_service: TitleService,
     inventory_service: InventoryService
 ):
     category, page = callback_data.category, callback_data.page

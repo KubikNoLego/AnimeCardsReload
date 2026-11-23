@@ -313,6 +313,42 @@ class GachaService(Service):
             if not user:
                 logger.warning("Пользователь не найден при открытии гачи: user=%s", user_id)
                 raise LookupError(f"Пользователя с id={user_id} не существует")
+            
+            if banner_id == Settings.gacha.standard_banner_id:
+                if amount != 1:
+                    raise ValueError("Стандартный баннер можно открыть только 1 раз")
+
+                next_open_at = now + self._standard_cooldown(now)
+                updated_user_id = await session.scalar(
+                    update(User)
+                    .where(
+                        User.id == user_id,
+                        or_(
+                            User.next_open_at.is_(None),
+                            User.next_open_at <= now,
+                        ),
+                    )
+                    .values(next_open_at=next_open_at)
+                    .returning(User.id)
+                    .execution_options(synchronize_session=False)
+                )
+                if updated_user_id is None:
+                    raise ValueError("Стандартный баннер пока недоступен")
+                user.next_open_at = next_open_at
+            else:
+                required_balance = int(Settings.gacha.open_cost if not user.vip else Settings.gacha.open_cost * (1 - Settings.vip.seasonal_banner_discount)) * amount
+                new_balance = await session.scalar(
+                    update(User)
+                    .where(
+                        User.id == user_id,
+                        User.balance >= required_balance,
+                    )
+                    .values(balance=User.balance - required_balance)
+                    .returning(User.balance)
+                )
+                if new_balance is None:
+                    raise ValueError("Недостаточно йен для открытия баннера")
+                user.balance = new_balance
 
             banner = await session.scalar(
                 select(Banner).where(Banner.id == banner_id).options(lazyload("*"))
@@ -357,41 +393,6 @@ class GachaService(Service):
             selected_cards = self.select_cards(pool, selected_rarities, buffs)
 
             now = datetime.now(timezone.utc)
-            if banner_id == Settings.gacha.standard_banner_id:
-                if amount != 1:
-                    raise ValueError("Стандартный баннер можно открыть только 1 раз")
-
-                next_open_at = now + self._standard_cooldown(now)
-                updated_user_id = await session.scalar(
-                    update(User)
-                    .where(
-                        User.id == user_id,
-                        or_(
-                            User.next_open_at.is_(None),
-                            User.next_open_at <= now,
-                        ),
-                    )
-                    .values(next_open_at=next_open_at)
-                    .returning(User.id)
-                    .execution_options(synchronize_session=False)
-                )
-                if updated_user_id is None:
-                    raise ValueError("Стандартный баннер пока недоступен")
-                user.next_open_at = next_open_at
-            else:
-                required_balance = int(Settings.gacha.open_cost if not user.vip else Settings.gacha.open_cost * (1 - Settings.vip.seasonal_banner_discount)) * amount
-                new_balance = await session.scalar(
-                    update(User)
-                    .where(
-                        User.id == user_id,
-                        User.balance >= required_balance,
-                    )
-                    .values(balance=User.balance - required_balance)
-                    .returning(User.balance)
-                )
-                if new_balance is None:
-                    raise ValueError("Недостаточно йен для открытия баннера")
-                user.balance = new_balance
 
             yens, bonus, cards = await self.grant_cards(
                 session,

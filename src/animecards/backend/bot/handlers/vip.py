@@ -31,6 +31,7 @@ async def _(callback: CallbackQuery):
     )
 
     await callback.message.delete()
+    await callback.answer()
 
 @router.callback_query(BuyVipCallback.filter())
 async def _(callback: CallbackQuery, callback_data: BuyVipCallback):
@@ -54,6 +55,8 @@ async def _(callback: CallbackQuery, callback_data: BuyVipCallback):
             )
         ],
     )
+
+    await callback.answer()
 
 @router.pre_checkout_query()
 async def vip_pre_checkout(query: PreCheckoutQuery):

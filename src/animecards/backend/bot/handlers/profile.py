@@ -63,7 +63,7 @@ async def _(message: Message, profile_image_service: ProfileImageService):
 async def _(callback: CallbackQuery, buff_service: BuffsService):
     buffs = await buff_service.get_buffs(callback.from_user.id)
     await callback.message.answer(BUFFS.format(buffs=buffs))
-
+    await callback.answer()
 
 @router.message(Command("buffs"))
 async def _(message: Message, buff_service: BuffsService):
@@ -103,3 +103,4 @@ async def _(
         caption=caption,
     )
     await callback.message.delete()
+    await callback.answer()

@@ -24,6 +24,7 @@ async def _(callback: CallbackQuery, shop_service: ShopService):
     items = await shop_service.get_daily_items(callback.from_user.id)
     await callback.message.answer(daily_shop_text(items), reply_markup=daily_shop_kb(items))
     await callback.message.delete()
+    await callback.answer()
 
 
 @router.callback_query(DailyShopBuy.filter())
@@ -64,5 +65,5 @@ async def _(
 
 @router.callback_query(F.data == "shop_menu")
 async def _(callback: CallbackQuery):
-    await callback.answer()
     await callback.message.answer(SHOP, reply_markup=shop_kb())
+    await callback.answer()
