@@ -1,7 +1,9 @@
 from aiogram import Router, F
+from aiogram.exceptions import TelegramBadRequest
 from aiogram.types import CallbackQuery
 
 from animecards.backend.bot.messages.titles import MAIN
+from animecards.backend.bot.middlewares.throttling import ThrottlingMiddleware
 from animecards.backend.bot.utils.format import format_title_buffs
 from animecards.backend.services.gachaservice import GachaService
 from animecards.backend.services.profileservice import ProfileService
@@ -11,8 +13,14 @@ from animecards.backend.bot.keyboards.titles import (
 )
 from animecards.backend.bot.settings import Settings
 
-router = Router()
 
+router = Router()
+router.callback_query.middleware(
+    ThrottlingMiddleware(
+        delay=1.5,
+        callback_prefixes=("open_title",),
+    )
+)
 
 @router.callback_query(F.data == "title_shop")
 async def _(callback: CallbackQuery, profile_service: ProfileService):
@@ -25,7 +33,10 @@ async def _(callback: CallbackQuery, profile_service: ProfileService):
         ), 
         reply_markup=title_shop_keyboard()
     )
-    await callback.message.delete()
+    try:
+        await callback.message.delete()
+    except TelegramBadRequest:
+        await callback.answer()
 
 @router.callback_query(F.data == "open_title")
 async def _(callback: CallbackQuery, gacha_service: GachaService):

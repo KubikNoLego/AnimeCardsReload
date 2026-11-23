@@ -2,17 +2,20 @@ import logging
 from html import escape
 
 from aiogram import F, Router
+from aiogram.exceptions import TelegramBadRequest
 from aiogram.filters import Command
 from aiogram.types import BufferedInputFile, CallbackQuery, Message, FSInputFile
 from httpx import HTTPError
 
+from animecards.backend.bot.middlewares.throttling import ThrottlingMiddleware
 from animecards.backend.bot.services import BannerImageService
 from animecards.backend.bot.keyboards.banners import banners_kb, open_banner, reopen_banner
 from animecards.backend.bot.keyboards.data.banner import BannerData, BannerOpenData
 from animecards.backend.bot.settings import Settings as settings
+from animecards.backend.bot.utils.format import format_cards_to_lines
 from animecards.backend.bot.utils.time_format import next_open
 from animecards.backend.services import SeasonService
-from animecards.backend.bot.messages.banners import BANNERS, STANDARD_BANNER, SEASON_BANNER
+from animecards.backend.bot.messages.banners import BANNERS, OPEN_RESULT, STANDARD_BANNER, SEASON_BANNER
 from animecards.backend.services.bannerservice import BannerService
 from animecards.backend.services.gachaservice import GachaService
 from animecards.backend.services.userservice import UserService
@@ -23,7 +26,12 @@ from animecards.database.models.banners import BannerPity
 logger = logging.getLogger(__name__)
 
 router = Router()
-
+router.callback_query.middleware(
+    ThrottlingMiddleware(
+        delay=2.5,
+        callback_prefixes=(BannerOpenData.__prefix__,),
+    )
+)
 
 def format_pity(pity: BannerPity):
     pities_text = ''
@@ -81,7 +89,10 @@ async def _(
             ),
             reply_markup=open_banner(banner_id, 1)
         )
-        await callback.message.delete()
+        try:
+            await callback.message.delete()
+        except TelegramBadRequest:
+            await callback.answer()
         return
 
     text = SEASON_BANNER.format(
@@ -113,7 +124,10 @@ async def _(
             reply_markup=keyboard
         )
 
-    await callback.message.delete()
+    try:
+        await callback.message.delete()
+    except TelegramBadRequest:
+        await callback.answer()
 
 @router.callback_query(BannerOpenData.filter())
 async def _(
@@ -145,7 +159,7 @@ async def _(
         return
 
     try:
-        yens, bonus_from_luck, bonus, cards = await gacha_service.open_banner(
+        yens, bonus_from_yen_boost, bonus, cards = await gacha_service.open_banner(
             banner_id, callback.from_user.id, amount
         )
     except ValueError as error:
@@ -187,11 +201,20 @@ async def _(
 
     await callback.message.answer_photo(
         photo=BufferedInputFile(picture, filename="opened_cards.png"),
-        caption=(
-            f"🎴 Открыто карт: <b>{len(cards)}</b>\n"
-            f"💰 Получено йен: <b>{yens + bonus_from_luck + bonus}</b> ¥"
+        caption=OPEN_RESULT.format(
+            cards = format_cards_to_lines(cards), 
+            pities = (
+                f"SSR - {pity.ssr} / {settings.gacha.pity_ssr}\n" +
+                f"SR - {pity.sr} / {settings.gacha.pity_sr}\n" +
+                f"S - {pity.s} / {settings.gacha.pity_s}\n"
+            ), 
+            yens = yens+bonus_from_yen_boost, 
+            bonus = bonus
         ),
         reply_markup=reopen_banner(banner.id, amount)
     )
 
-    await callback.message.delete()
+    try:
+        await callback.message.delete()
+    except TelegramBadRequest:
+        await callback.answer()

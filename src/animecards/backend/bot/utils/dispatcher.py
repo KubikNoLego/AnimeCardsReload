@@ -34,6 +34,7 @@ from animecards.backend.services.profileservice import ProfileService
 from animecards.backend.services.rarityservice import RarityService
 from animecards.backend.services.titleservice import TitleService
 from animecards.backend.services.verseservice import VerseService
+from animecards.backend.services.vipservice import VipService
 
 
 logger = logging.getLogger(__name__)
@@ -48,6 +49,7 @@ async def on_startup(
     dispatcher["profile_service"] = ProfileService(sessionmaker)
     dispatcher["title_service"] = TitleService(sessionmaker)
     dispatcher["profile_image_service"] = ProfileImageService(sessionmaker)
+    dispatcher["vip_service"] = VipService(sessionmaker)
     dispatcher["card_service"] = CardService(sessionmaker)
     dispatcher["season_service"] = SeasonService(sessionmaker)
     dispatcher["rarity_service"] = RarityService(sessionmaker)

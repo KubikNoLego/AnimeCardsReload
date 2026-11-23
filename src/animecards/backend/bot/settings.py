@@ -12,7 +12,7 @@ class Settings:
         chat = "https://t.me/+iuuTbq5hnVlkZTFi"
 
     class referral:
-        reward_amount = 150
+        reward_amount = 350
 
     class gacha:
         open_cost = 150
@@ -30,7 +30,7 @@ class Settings:
         items = (1,2,3,4,5)
 
     class vip:
-        price = 67
+        prices = {1: 100, 3: 270, 12: 900 }
         title = 100
         unique_title_id = 100
         yen_bonus_percent = 0.15

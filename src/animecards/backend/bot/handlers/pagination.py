@@ -31,15 +31,11 @@ PAGINATION_MODELS = {
 
 @router.callback_query(F.data == "inventory")
 async def _(callback: CallbackQuery):
-    if callback.message.photo:
-        await callback.message.edit_caption(
-            caption="Выберите инвентарь:",
-            reply_markup=inventories_kb(),
-        )
-    else:
-        await callback.message.edit_text(
-            "Выберите инвентарь:", reply_markup=inventories_kb()
-        )
+    await callback.message.answer(
+        text="Выберите инвентарь:",
+        reply_markup=inventories_kb(),
+    )
+    await callback.message.delete()
     await callback.answer()
 
 async def render_inventory(

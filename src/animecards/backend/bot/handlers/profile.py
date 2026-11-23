@@ -9,10 +9,9 @@ from animecards.backend.bot.filters.private import Private
 from animecards.backend.bot.keyboards.profile import profile_kb
 from animecards.backend.bot.messages.profile import BUFFS
 from animecards.backend.bot.services import ProfileImageService
-from animecards.backend.bot.services import referral
+from animecards.backend.bot.messages import referral
 from animecards.backend.bot.services.referral import ReferralImageService
 from animecards.backend.bot.settings import Settings
-from animecards.backend.bot.utils import logger
 from animecards.backend.bot.utils.user_avatar import download_avatar
 from animecards.backend.services.buffsservice import BuffsService
 from animecards.backend.services.referralservice import ReferralService
@@ -99,7 +98,6 @@ async def _(
         rewards_total=rewards_total,
         referrals_count=referral_count,
     )
-    logger.info("Пользователь запросил реферальную ссылку: user=%s", user.id)
     await callback.message.answer_photo(
         photo=BufferedInputFile(qr_image, filename="referral.png"),
         caption=caption,

@@ -1,6 +1,27 @@
 
+from collections import Counter
+
 from animecards.database.models.cards import Card
 
+
+def format_cards_to_lines(cards: list[tuple[Card, bool]]):
+
+    counter = Counter(cards)
+
+    lines = []
+
+    for (card, shiny), amount in counter.items():
+
+        line = f"{card.rarity.name}"
+        line += f" {card.name}"
+        line += " (✨ Shiny)" if shiny else ''
+
+        if amount > 1:
+            line += f" x{amount}"
+
+        lines.append(line)
+
+    return "\n".join(lines)
 
 def format_card(card: Card, shiny: bool):
     if not card.has_shiny and shiny:

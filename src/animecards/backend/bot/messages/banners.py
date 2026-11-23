@@ -36,3 +36,17 @@ SEASON_BANNER = """<b>🔥 {banner_name}</b>
 
 🎁 Бесплатных открытий: <b>{free_spins}</b>
 👛 Стоимость открытия: <b>{cost} ¥</b>"""
+
+
+OPEN_RESULT = """🎉 <b>ОТКРЫТИЕ ЗАВЕРШЕНО!</b>
+
+🌟 <b>Выпавшие карты:</b>
+<blockquote>{cards}</blockquote>
+
+📊 <b>Прогресс гарантов:</b>
+<blockquote>{pities}</blockquote>
+
+💰 <b>Получено йен:</b> {yens} ¥
+🃏 <b>Получено йен за дубликаты:</b> {bonus} ¥
+
+Удачи в следующих открытиях! 🍀"""
