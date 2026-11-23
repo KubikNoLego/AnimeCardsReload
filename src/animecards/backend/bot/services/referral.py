@@ -1,7 +1,13 @@
+import logging
 from pathlib import Path
+
+import httpx
 
 from animecards.backend.bot.clients.referral import ReferralServiceClient
 from animecards.backend.bot.models.referral import DEFAULT_AVATAR, ReferralQR
+
+
+logger = logging.getLogger(__name__)
 
 
 class ReferralImageService:
@@ -21,4 +27,12 @@ class ReferralImageService:
             link=referral_link,
             avatar=avatar or DEFAULT_AVATAR,
         )
-        return await self.client.get_qr_picture(request)
+        try:
+            return await self.client.get_qr_picture(request)
+        except httpx.ConnectError:
+            logger.error(
+                "Не удалось создать QR-изображение: user_id=%s username=%s",
+                user_id,
+                username,
+            )
+            return None

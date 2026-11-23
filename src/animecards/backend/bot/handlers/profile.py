@@ -1,6 +1,8 @@
 from pathlib import Path
 from tempfile import TemporaryDirectory
 
+import httpx
+
 from aiogram import F, Router
 from aiogram.filters import Command
 from aiogram.types import BufferedInputFile, CallbackQuery, Message
@@ -16,11 +18,16 @@ from animecards.backend.bot.utils.user_avatar import download_avatar
 from animecards.backend.services.buffsservice import BuffsService
 from animecards.backend.services.referralservice import ReferralService
 
+import logging
+
+logger = logging.getLogger(__name__)
+
 
 router = Router()
 
 async def _send_profile_message(message: Message, user_id: int,
-                                profile_service: ProfileImageService):
+                                profile_service: ProfileImageService,
+                                with_keyboard: bool = False):
      with TemporaryDirectory(prefix="animecards_avatar_") as tmpdir:
         avatar_path = await download_avatar(message.bot, user_id,
                                         Path(tmpdir))
@@ -29,19 +36,20 @@ async def _send_profile_message(message: Message, user_id: int,
             user_id,
             avatar=avatar_path,
         )
+        reply_markup = profile_kb() if with_keyboard else None
         if image:
             await message.answer_photo(
                 photo=BufferedInputFile(image, filename="profile.png"),
                 caption=caption,
-                reply_markup=profile_kb()
+                reply_markup=reply_markup
             )
             return
 
-        await message.answer(caption, disable_web_page_preview=True, reply_markup=profile_kb())
+        await message.answer(caption, disable_web_page_preview=True, reply_markup=reply_markup)
 
 @router.message(F.text == "👤 Профиль", Private())
 async def _(message: Message, profile_image_service: ProfileImageService):
-    await _send_profile_message(message, message.from_user.id, profile_image_service)
+    await _send_profile_message(message, message.from_user.id, profile_image_service, with_keyboard=True)
 
 @router.message(Command("profile"))
 async def _(message: Message, profile_image_service: ProfileImageService):
@@ -82,12 +90,20 @@ async def _(
     with TemporaryDirectory(prefix="animecards_avatar_") as tmpdir:
         avatar = await download_avatar(callback.bot, user.id, Path(tmpdir))
         referral_link = referral_service.get_referral_link(bot_username, user.id)
-        qr_image = await referral_image_service.create_qr_image(
-            user_id=user.id,
-            username=user.username or user.full_name,
-            referral_link=referral_link,
-            avatar=avatar
-        )
+        try:
+            qr_image = await referral_image_service.create_qr_image(
+                user_id=user.id,
+                username=user.username or user.full_name,
+                referral_link=referral_link,
+                avatar=avatar
+            )
+        except httpx.HTTPError:
+            logger.error(
+                "Не удалось создать QR-изображение: user_id=%s username=%s",
+                user.id,
+                user.username or user.full_name,
+            )
+            qr_image = None
 
     referral_count = await referral_service.get_count_of_referrals(user.id)
     rewards_sum, rewards_total = await referral_service.get_rewards_stat(user.id)
@@ -98,9 +114,12 @@ async def _(
         rewards_total=rewards_total,
         referrals_count=referral_count,
     )
-    await callback.message.answer_photo(
-        photo=BufferedInputFile(qr_image, filename="referral.png"),
-        caption=caption,
-    )
+    if qr_image:
+        await callback.message.answer_photo(
+            photo=BufferedInputFile(qr_image, filename="referral.png"),
+            caption=caption,
+        )
+    else:
+        await callback.message.answer(caption)
     await callback.message.delete()
     await callback.answer()

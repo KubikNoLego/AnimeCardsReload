@@ -177,6 +177,17 @@ async def _(
 
     await callback.answer("Создаём изображение с результатами...")
 
+    text = OPEN_RESULT.format(
+            cards = format_cards_to_lines(cards), 
+            pities = (
+                f"SSR - {pity.ssr} / {settings.gacha.pity_ssr}\n" +
+                f"SR - {pity.sr} / {settings.gacha.pity_sr}\n" +
+                f"S - {pity.s} / {settings.gacha.pity_s}\n"
+            ), 
+            yens = yens+bonus_from_yen_boost, 
+            bonus = bonus
+        )
+
     try:
         picture = await banner_image_service.get_cards_picture(
             user_id=callback.from_user.id,
@@ -185,7 +196,7 @@ async def _(
             pity=pity
         )
     except HTTPError:
-        logger.exception(
+        logger.error(
             "Не удалось создать изображение открытых карт: user=%s banner=%s",
             callback.from_user.id,
             banner_id
@@ -195,24 +206,18 @@ async def _(
             for card, shiny in cards
         )
         await callback.message.answer(
-            "Карты открыты, но не удалось создать изображение результатов.\n"
-            f"Выпали карты:\n\n{card_names}",
+            "Не удалось создать изображение открытых карт 😿\n\n"+text,
             reply_markup=reopen_banner(banner.id, amount)
         )
+        try:
+            await callback.message.delete()
+        except TelegramBadRequest:
+            pass
         return
 
     await callback.message.answer_photo(
         photo=BufferedInputFile(picture, filename="opened_cards.png"),
-        caption=OPEN_RESULT.format(
-            cards = format_cards_to_lines(cards), 
-            pities = (
-                f"SSR - {pity.ssr} / {settings.gacha.pity_ssr}\n" +
-                f"SR - {pity.sr} / {settings.gacha.pity_sr}\n" +
-                f"S - {pity.s} / {settings.gacha.pity_s}\n"
-            ), 
-            yens = yens+bonus_from_yen_boost, 
-            bonus = bonus
-        ),
+        caption=text,
         reply_markup=reopen_banner(banner.id, amount)
     )
 
