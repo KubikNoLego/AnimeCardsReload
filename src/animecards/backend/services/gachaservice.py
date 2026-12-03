@@ -314,10 +314,11 @@ class GachaService(Service):
                 logger.warning("Пользователь не найден при открытии гачи: user=%s", user_id)
                 raise LookupError(f"Пользователя с id={user_id} не существует")
             
+            now = datetime.now(timezone.utc)
+            
             if banner_id == Settings.gacha.standard_banner_id:
                 if amount != 1:
                     raise ValueError("Стандартный баннер можно открыть только 1 раз")
-
                 next_open_at = now + self._standard_cooldown(now)
                 updated_user_id = await session.scalar(
                     update(User)
@@ -392,7 +393,6 @@ class GachaService(Service):
 
             selected_cards = self.select_cards(pool, selected_rarities, buffs)
 
-            now = datetime.now(timezone.utc)
 
             yens, bonus, cards = await self.grant_cards(
                 session,
