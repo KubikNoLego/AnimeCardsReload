@@ -4,6 +4,7 @@ from datetime import datetime, timezone
 from sqlalchemy import update
 from sqlalchemy.ext.asyncio import AsyncSession
 
+from animecards.backend.expections import UserNotFound
 from animecards.database.models import Profile, User
 from animecards.database.repositories import UserRepository
 
@@ -66,7 +67,7 @@ class UserService(Service):
 
         if user is None:
             logger.warning("Обновление пользователя: пользователь не найден id=%s", user_id)
-            raise LookupError(f"Пользователь с id={user_id} не найден")
+            raise UserNotFound(user_id)
 
         logger.info("Обновлен пользователь: id=%s username=%r name=%r", user_id, username, name)
         return user
@@ -88,7 +89,7 @@ class UserService(Service):
 
             if balance is None:
                 logger.warning("Начисление баланса: пользователь не найден id=%s", user_id)
-                raise LookupError(f"Пользователь с id={user_id} не найден")
+                raise UserNotFound(user_id)
 
             return balance
 
@@ -109,7 +110,7 @@ class UserService(Service):
 
             if balance is None:
                 logger.warning("Списание баланса: пользователь не найден id=%s", user_id)
-                raise LookupError(f"Пользователь с id={user_id} не найден")
+                raise UserNotFound(user_id)
 
             return balance
 
@@ -133,7 +134,7 @@ class UserService(Service):
 
             if next_open_at is None:
                 logger.warning("Обновление next_open_at: пользователь не найден id=%s", user_id)
-                raise LookupError(f"Пользователь с id={user_id} не найден")
+                raise UserNotFound(user_id)
 
             return next_open_at
 

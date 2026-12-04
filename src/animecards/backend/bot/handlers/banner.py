@@ -21,6 +21,7 @@ from animecards.backend.services.gachaservice import GachaService
 from animecards.backend.services.userservice import UserService
 from animecards.backend.services.verseservice import VerseService
 from animecards.database.models.banners import BannerPity
+from animecards.backend.expections import EconomyError
 
 
 logger = logging.getLogger(__name__)
@@ -154,9 +155,9 @@ async def _(
         amount,
     ):
         if banner_id == settings.gacha.standard_banner_id:
-            answer = "Стандартный баннер пока недоступен или количество открытий неверно."
+            answer = "Стандартный баннер пока недоступен"
         else:
-            answer = "Недостаточно йен для такого количества открытий."
+            answer = str(EconomyError("Недостаточно йен"))
         await callback.answer(answer, show_alert=True)
         return
 

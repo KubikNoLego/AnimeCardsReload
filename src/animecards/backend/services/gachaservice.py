@@ -7,6 +7,7 @@ from sqlalchemy.ext.asyncio import AsyncSession
 from sqlalchemy.orm import lazyload, selectinload
 
 from animecards.backend.bot.settings import Settings
+from animecards.backend.expections import InsufficientFundsError, UserNotFound
 from animecards.backend.services.bannerservice import BannerService
 from animecards.backend.services.buffsservice import BuffsService, UserBuffs
 from animecards.backend.services.rarityservice import RarityService
@@ -312,7 +313,7 @@ class GachaService(Service):
 
             if not user:
                 logger.warning("Пользователь не найден при открытии гачи: user=%s", user_id)
-                raise LookupError(f"Пользователя с id={user_id} не существует")
+                raise UserNotFound(user_id)
             
             now = datetime.now(timezone.utc)
             
@@ -348,7 +349,7 @@ class GachaService(Service):
                     .returning(User.balance)
                 )
                 if new_balance is None:
-                    raise ValueError("Недостаточно йен для открытия баннера")
+                    raise InsufficientFundsError(required=required_balance, available=user.balance)
                 user.balance = new_balance
 
             banner = await session.scalar(
@@ -422,7 +423,7 @@ class GachaService(Service):
                 raise LookupError("Пользователя не существует")
 
             if user.balance < Settings.gacha.title_open_cost:
-                raise ValueError("Недостаточно йен для открытия титула")
+                raise InsufficientFundsError(required=Settings.gacha.title_open_cost, available=user.balance)
 
             rarities = await RarityService(self.sessionmaker).get_rarities(
                             session=session

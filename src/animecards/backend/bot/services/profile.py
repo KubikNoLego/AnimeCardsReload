@@ -13,6 +13,7 @@ from animecards.backend.bot.models.profile import (
     ProfileClientRequest,
     SeasonStats,
 )
+from animecards.backend.expections import UserNotFound
 from animecards.database.models import Profile, Season, User, UserSeason
 from animecards.database.repositories import (
     CollectionStats,
@@ -40,7 +41,7 @@ class ProfileImageService(Service):
         async with self.session() as session:
             user = await UserRepository(session).find_by_id(user_id)
             if user is None:
-                raise LookupError(f"Пользователь с id={user_id} не найден")
+                raise UserNotFound(user_id)
 
             profile_repo = ProfileRepository(session)
             profile = user.profile or await profile_repo.find_by_id(user_id)

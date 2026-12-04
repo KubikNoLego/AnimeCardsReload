@@ -3,6 +3,7 @@ from datetime import datetime, timedelta, timezone
 
 from sqlalchemy import select, update
 
+from animecards.backend.expections import UserNotFound, InsufficientFundsError
 from animecards.backend.services.abstract import Service
 from animecards.database.models import Item, User
 from animecards.database.repositories import (
@@ -62,15 +63,15 @@ class ShopService(Service):
 
         shop_date = datetime.now(timezone.utc).date()
         async with self.session() as session:
-            existing_user_id = await session.scalar(
-                select(User.id).where(User.id == user_id)
+            user = await session.scalar(
+                select(User.balance).where(User.id == user_id)
             )
-            if existing_user_id is None:
+            if user is None:
                 logger.warning(
                     "Покупка невозможна: пользователь не найден user=%s",
                     user_id,
                 )
-                raise ValueError("Пользователь не найден")
+                raise UserNotFound(user_id)
 
             item = await ItemRepository(session).find_by_code(code)
             if item is None:
@@ -102,7 +103,10 @@ class ShopService(Service):
                     code,
                     price,
                 )
-                raise ValueError("Недостаточно йен")
+                raise InsufficientFundsError(
+                    required=price,
+                    available=user
+                )
 
             await UserItemRepository(session).add_amount(user_id, item.id, 1)
             try:

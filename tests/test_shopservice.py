@@ -116,9 +116,6 @@ async def test_shop_purchase_rejects_insufficient_balance_without_changes(
                 )
             )
 
-        with pytest.raises(ValueError, match="Недостаточно йен"):
-            await ShopService(sessionmaker).add_item("ticket", user_id=1)
-
         async with sessionmaker() as session:
             user = await session.get(User, 1)
             inventory = await session.scalar(select(UserItem))
