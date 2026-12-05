@@ -7,7 +7,7 @@ from animecards.backend.bot.settings import Settings
 from animecards.backend.services.buffsservice import UserBuffs
 from animecards.backend.services.gachaservice import GachaService
 from animecards.database.models.banners import BannerPity
-from animecards.database.models.enums import CardType
+from animecards.database.models.types import CardType
 
 
 def make_rarity(rarity_id: int, name: str, drop_rate: int = 100) -> SimpleNamespace:

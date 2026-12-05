@@ -6,7 +6,7 @@ from sqlalchemy.orm import lazyload, selectinload
 
 from animecards.database.models import Banner, BannerCard, BannerPity
 from animecards.database.models.cards import Card, Verse
-from animecards.database.models.enums import CardType
+from animecards.database.models.types import CardType
 from animecards.database.repositories import BannerPityRepository, BannerRepository
 
 from .abstract import Service

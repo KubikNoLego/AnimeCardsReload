@@ -15,7 +15,10 @@ from sqlalchemy import (
 )
 from sqlalchemy.orm import Mapped, mapped_column, relationship
 
-from .base import Base, JSON_TYPE
+from .types import PydanticType
+
+from .base import Base
+from animecards.schemas.titles import TitleBuffs
 
 if TYPE_CHECKING:
     from .cards import Rarity
@@ -30,7 +33,7 @@ class Title(Base):
     id: Mapped[int] = mapped_column(Integer, primary_key=True, autoincrement=True)
 
     title: Mapped[str] = mapped_column(String, nullable=False)
-    buffs: Mapped[dict[str, int | float]] = mapped_column(JSON_TYPE, nullable=False)
+    buffs: Mapped["TitleBuffs"] = mapped_column(PydanticType(TitleBuffs), nullable=False)
 
     rarity_id: Mapped[int] = mapped_column(Integer, ForeignKey("rarities.id"))
 
@@ -47,23 +50,23 @@ class Title(Base):
     )
 
     def get_buff(self, buff: str) -> int | float | None:
-        return self.buffs.get(buff)
+        return self.buffs[buff]
 
     @property
     def time_skip(self) -> float | None:
-        return self.get_buff("time_skip")
+        return self.buffs.time_skip
 
     @property
     def yen_boost(self) -> float | None:
-        return self.get_buff("yen_boost")
+        return self.buffs.yen_boost
 
     @property
     def luck_boost(self) -> float | None:
-        return self.get_buff("luck_boost")
+        return self.buffs.luck_boost
 
     @property
     def shiny_boost(self) -> float | None:
-        return self.get_buff("shiny_boost")
+        return self.buffs.luck_boost
 
     @property
     def name(self) -> str:

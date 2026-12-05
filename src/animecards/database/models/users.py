@@ -14,7 +14,7 @@ if TYPE_CHECKING:
     from .clans import Clan, ClanMember
     from .items import Item, UserItem
     from .promos import Promo
-    from .pvp import BattleInventory
+    from .pvp import PvPDeck
     from .seasons import Season
     from .shop import DailyShopPurchase
     from .titles import Title, UserTitle
@@ -45,9 +45,6 @@ class User(Base):
         back_populates="user",
         cascade="all, delete-orphan",
         lazy="selectin",
-    )
-    battle_inventory: Mapped["BattleInventory"] = relationship(
-        "BattleInventory", back_populates="user", uselist=False
     )
     titles: Mapped[list["UserTitle"]] = relationship(
         "UserTitle",
@@ -83,6 +80,10 @@ class User(Base):
 
     seasons: Mapped[list["UserSeason"]] = relationship(
         "UserSeason", back_populates="user"
+    )
+
+    deck: Mapped[list["PvPDeck"]] = relationship(
+        "PvPDeck", back_populates="user"
     )
 
     @property

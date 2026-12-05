@@ -13,7 +13,7 @@ from animecards.backend.services.buffsservice import BuffsService, UserBuffs
 from animecards.backend.services.rarityservice import RarityService
 from animecards.database.models.banners import Banner, BannerPity
 from animecards.database.models.cards import Card, Rarity, UserCard
-from animecards.database.models.enums import CardType
+from animecards.database.models.types import CardType
 from animecards.database.models.titles import Title, UserTitle
 from animecards.database.models.users import User
 from animecards.database.repositories.gacha_history_repository import (

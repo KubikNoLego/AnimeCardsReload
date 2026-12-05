@@ -16,11 +16,13 @@ from sqlalchemy import (
 )
 from sqlalchemy.orm import Mapped, mapped_column, relationship
 
+
 from .base import Base
-from .enums import CardType
+from .types.enums import CardType
 from .paths import CARDS_DIR
 
 if TYPE_CHECKING:
+    from .pvp import PvPDeck
     from .titles import Title
     from .users import User
 
@@ -87,6 +89,7 @@ class Rarity(Base):
     value: Mapped[int] = mapped_column(Integer, default=0, nullable=False)
 
     cards: Mapped[list["Card"]] = relationship("Card", back_populates="rarity")
+    deck: Mapped[list["PvPDeck"]] = relationship("PvPDeck", back_populates="rarity")
     titles: Mapped[list["Title"]] = relationship("Title", back_populates="rarity")
 
 
@@ -131,6 +134,7 @@ class UserCard(Base):
     card: Mapped["Card"] = relationship(
         "Card", back_populates="owners", lazy="selectin"
     )
+    deck: Mapped["PvPDeck"] = relationship("PvPDeck", back_populates="usercard")
 
     __table_args__ = (
         UniqueConstraint(

@@ -1,7 +1,7 @@
 """SQLAlchemy-модели базы данных бота."""
 
 from .base import Base
-from .enums import CardType
+from .types.enums import CardType
 
 from .cards import Card, Rarity, UserCard, Verse
 from .gacha_history import GachaHistory
@@ -11,7 +11,7 @@ from .users import Profile, User, UserSeason, VipSubscription
 from .clans import Clan, ClanInvitation, ClanMember
 from .promos import Promo, PromoUser
 from .trades import Trade
-from .pvp import BattleInventory, PvPSearchQueue
+from .pvp import PvPDeck
 from .shop import DailyShopPurchase
 from .banners import Banner, BannerCard, BannerPity
 from .seasons import Season
@@ -48,8 +48,7 @@ __all__ = [
     # Обмены
     "Trade",
     # PvP
-    "PvPSearchQueue",
-    "BattleInventory",
+    "PvPDeck",
     # Баннеры и фоны
     "Banner",
     "BannerCard",
