@@ -23,13 +23,9 @@ class BannerService(Service):
         async with self.session() as session:
             return await BannerPityRepository(session).find_pity(user_id, banner_id)
 
-    async def get_or_create_pity(
-        self, user_id: int, banner_id: int
-    ) -> BannerPity:
+    async def get_or_create_pity(self, user_id: int, banner_id: int) -> BannerPity:
         async with self.session() as session:
-            return await BannerPityRepository(session).get_or_create(
-                user_id, banner_id
-            )
+            return await BannerPityRepository(session).get_or_create(user_id, banner_id)
 
     async def increment_pity(
         self,
@@ -55,9 +51,7 @@ class BannerService(Service):
         async with self.session() as session:
             return await self._get_card_pool(session, banner)
 
-    async def _get_card_pool(
-        self, session: AsyncSession, banner: Banner
-    ) -> list[Card]:
+    async def _get_card_pool(self, session: AsyncSession, banner: Banner) -> list[Card]:
         if banner.id != self.STANDARD_BANNER_ID:
             stmt = (
                 select(Card)
@@ -83,19 +77,19 @@ class BannerService(Service):
                 raise LookupError(f"В баннере id={banner.id} нет карт")
             return cards
 
-        daily_verse = await session.scalar(
-            select(Verse).where(Verse.daily.is_(True))
-        )
+        daily_verse = await session.scalar(select(Verse).where(Verse.daily.is_(True)))
         if daily_verse is None:
             raise LookupError(
                 "Отсутствует ежедневная вселенная для стандартного баннера"
             )
 
         result = await session.scalars(
-            select(Card).where(
+            select(Card)
+            .where(
                 Card.verse_id == daily_verse.id,
                 Card.card_type == CardType.STANDARD,
-            ).options(
+            )
+            .options(
                 lazyload("*"),
                 selectinload(Card.verse),
                 selectinload(Card.rarity),
@@ -103,9 +97,7 @@ class BannerService(Service):
         )
         cards = list(result)
         if not cards:
-            raise LookupError(
-                "В ежедневной вселенной нет карт стандартного типа"
-            )
+            raise LookupError("В ежедневной вселенной нет карт стандартного типа")
         return cards
 
     async def find_by_verse(self, verse_id: int) -> list[Banner]:

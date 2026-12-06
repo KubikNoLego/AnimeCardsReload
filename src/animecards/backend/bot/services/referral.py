@@ -6,7 +6,6 @@ import httpx
 from animecards.backend.bot.clients.referral import ReferralServiceClient
 from animecards.backend.bot.models.referral import DEFAULT_AVATAR, ReferralQR
 
-
 logger = logging.getLogger(__name__)
 
 

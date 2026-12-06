@@ -1,5 +1,4 @@
 import logging
-from html import escape
 
 from aiogram import F, Router
 from aiogram.types import CallbackQuery, LabeledPrice, Message, PreCheckoutQuery
@@ -7,7 +6,6 @@ from aiogram.types import CallbackQuery, LabeledPrice, Message, PreCheckoutQuery
 from animecards.backend.bot.keyboards.data.vip import BuyVipCallback
 from animecards.backend.bot.keyboards.vip import vip_kb
 from animecards.backend.bot.messages.vip import MAIN
-from animecards.backend.bot.middlewares.throttling import ThrottlingMiddleware
 from animecards.backend.bot.settings import Settings as settings
 from animecards.backend.services.vipservice import VipService
 
@@ -22,16 +20,17 @@ async def _(callback: CallbackQuery):
 
     await callback.message.answer(
         MAIN.format(
-            yen_bonus_percent = int(settings.vip.yen_bonus_percent*100),
-            luck_bonus = int(settings.vip.luck_bonus*100),
-            seasonal_banner_discount = int(settings.vip.seasonal_banner_discount*100),
-            standard_banner_time_reduction = settings.vip.standard_banner_time_reduction
+            yen_bonus_percent=int(settings.vip.yen_bonus_percent * 100),
+            luck_bonus=int(settings.vip.luck_bonus * 100),
+            seasonal_banner_discount=int(settings.vip.seasonal_banner_discount * 100),
+            standard_banner_time_reduction=settings.vip.standard_banner_time_reduction,
         ),
-        reply_markup=vip_kb(settings.vip.prices)
+        reply_markup=vip_kb(settings.vip.prices),
     )
 
     await callback.message.delete()
     await callback.answer()
+
 
 @router.callback_query(BuyVipCallback.filter())
 async def _(callback: CallbackQuery, callback_data: BuyVipCallback):
@@ -58,13 +57,14 @@ async def _(callback: CallbackQuery, callback_data: BuyVipCallback):
 
     await callback.answer()
 
+
 @router.pre_checkout_query()
 async def vip_pre_checkout(query: PreCheckoutQuery):
     try:
         payment_type, user_id, months = query.invoice_payload.split(":")
         user_id = int(user_id)
         months = int(months)
-    except (ValueError, AttributeError):
+    except ValueError, AttributeError:
         await query.answer(
             ok=False,
             error_message="Некорректные данные платежа.",
@@ -94,6 +94,7 @@ async def vip_pre_checkout(query: PreCheckoutQuery):
 
     await query.answer(ok=True)
 
+
 @router.message(F.successful_payment)
 async def vip_successful_payment(
     message: Message,
@@ -105,7 +106,7 @@ async def vip_successful_payment(
         payment_type, user_id, months = payment.invoice_payload.split(":")
         user_id = int(user_id)
         months = int(months)
-    except (ValueError, AttributeError):
+    except ValueError, AttributeError:
         logger.error(
             "Некорректный payload успешного платежа: %s",
             payment.invoice_payload,

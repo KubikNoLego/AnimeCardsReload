@@ -1,8 +1,10 @@
-from fastapi import Request, APIRouter
+from fastapi import APIRouter, Request
+
 from animecards.backend.app.v1.schemas.verse import VerseSchema
 from animecards.backend.services import VerseService
 
 router = APIRouter()
+
 
 @router.get("/verses", response_model=list[VerseSchema])
 async def _(request: Request):

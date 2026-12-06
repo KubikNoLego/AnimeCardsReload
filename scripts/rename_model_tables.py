@@ -74,9 +74,7 @@ async def _run(args: argparse.Namespace) -> None:
         or os.environ.get("DB_URL")
     )
     if not database_url:
-        raise ValueError(
-            "Set MIGRATION_DATABASE_URL or DB_URL, or pass --database-url"
-        )
+        raise ValueError("Set MIGRATION_DATABASE_URL or DB_URL, or pass --database-url")
 
     renamed = await rename_model_tables(database_url)
     if renamed:

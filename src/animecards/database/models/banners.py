@@ -22,13 +22,11 @@ class BannerCard(Base):
 
     id: Mapped[int] = mapped_column(Integer, primary_key=True, autoincrement=True)
 
-    banner_id: Mapped[int] = mapped_column(
-        ForeignKey("banners.id", ondelete="CASCADE")
-    )
+    banner_id: Mapped[int] = mapped_column(ForeignKey("banners.id", ondelete="CASCADE"))
     card_id: Mapped[int] = mapped_column(ForeignKey("cards.id"))
 
-    banner: Mapped["Banner"] = relationship("Banner", back_populates="cards")
-    card: Mapped["Card"] = relationship("Card", lazy="selectin")
+    banner: Mapped[Banner] = relationship("Banner", back_populates="cards")
+    card: Mapped[Card] = relationship("Card", lazy="selectin")
 
 
 class Banner(Base):
@@ -43,10 +41,10 @@ class Banner(Base):
 
     verse_id: Mapped[int | None] = mapped_column(ForeignKey("verses.id"))
 
-    cards: Mapped[list["BannerCard"]] = relationship(
+    cards: Mapped[list[BannerCard]] = relationship(
         "BannerCard", back_populates="banner", lazy="selectin"
     )
-    pities: Mapped[list["BannerPity"]] = relationship(
+    pities: Mapped[list[BannerPity]] = relationship(
         "BannerPity", back_populates="banner"
     )
 
@@ -79,7 +77,7 @@ class BannerPity(Base):
     sr: Mapped[int] = mapped_column(Integer, nullable=False, default=0)
     s: Mapped[int] = mapped_column(Integer, nullable=False, default=0)
 
-    banner: Mapped["Banner"] = relationship("Banner", back_populates="pities")
+    banner: Mapped[Banner] = relationship("Banner", back_populates="pities")
 
     def update(self) -> None:
         self.ssr += 1

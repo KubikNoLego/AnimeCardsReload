@@ -1,5 +1,5 @@
 import logging
-from datetime import datetime, timezone
+from datetime import UTC, datetime
 
 from sqlalchemy import update
 from sqlalchemy.ext.asyncio import AsyncSession
@@ -10,12 +10,10 @@ from animecards.database.repositories import UserRepository
 
 from .abstract import Service
 
-
 logger = logging.getLogger(__name__)
 
 
 class UserService(Service):
-
     async def get_user(self, user_id: int) -> User | None:
         logger.debug("Получение пользователя по id=%s", user_id)
         async with self.session() as session:
@@ -29,12 +27,22 @@ class UserService(Service):
             user = await repo.find_by_id(user_id)
 
             if not user:
-                logger.info("Создание пользователя: id=%s username=%r name=%r", user_id, username, name)
+                logger.info(
+                    "Создание пользователя: id=%s username=%r name=%r",
+                    user_id,
+                    username,
+                    name,
+                )
                 user = self._create_user(session, user_id, username, name)
                 session.add(user)
                 await session.flush()
             else:
-                logger.debug("Обновление пользователя: id=%s username=%r name=%r", user_id, username, name)
+                logger.debug(
+                    "Обновление пользователя: id=%s username=%r name=%r",
+                    user_id,
+                    username,
+                    name,
+                )
                 await self._update_user(session, user_id, username, name)
 
     @staticmethod
@@ -46,10 +54,12 @@ class UserService(Service):
             username=username,
             name=name,
             profile=Profile(
-                joined=datetime.now(timezone.utc),
+                joined=datetime.now(UTC),
             ),
         )
-        logger.info("Создан пользователь: id=%s username=%r name=%r", user_id, username, name)
+        logger.info(
+            "Создан пользователь: id=%s username=%r name=%r", user_id, username, name
+        )
         return user
 
     @staticmethod
@@ -66,10 +76,14 @@ class UserService(Service):
         user = result.scalar_one_or_none()
 
         if user is None:
-            logger.warning("Обновление пользователя: пользователь не найден id=%s", user_id)
+            logger.warning(
+                "Обновление пользователя: пользователь не найден id=%s", user_id
+            )
             raise UserNotFound(user_id)
 
-        logger.info("Обновлен пользователь: id=%s username=%r name=%r", user_id, username, name)
+        logger.info(
+            "Обновлен пользователь: id=%s username=%r name=%r", user_id, username, name
+        )
         return user
 
     async def add_balance(self, user_id: int, amount: int) -> int:
@@ -88,7 +102,9 @@ class UserService(Service):
             balance = result.scalar_one_or_none()
 
             if balance is None:
-                logger.warning("Начисление баланса: пользователь не найден id=%s", user_id)
+                logger.warning(
+                    "Начисление баланса: пользователь не найден id=%s", user_id
+                )
                 raise UserNotFound(user_id)
 
             return balance
@@ -109,18 +125,22 @@ class UserService(Service):
             balance = result.scalar_one_or_none()
 
             if balance is None:
-                logger.warning("Списание баланса: пользователь не найден id=%s", user_id)
+                logger.warning(
+                    "Списание баланса: пользователь не найден id=%s", user_id
+                )
                 raise UserNotFound(user_id)
 
             return balance
 
     async def update_next_open(self, user_id: int, time: datetime) -> datetime:
-        now = datetime.now(timezone.utc)
+        now = datetime.now(UTC)
 
         if now < time:
             raise ValueError("Время не должно быть прошедшим")
 
-        logger.info("Обновление next_open_at для пользователя: user=%s time=%s", user_id, time)
+        logger.info(
+            "Обновление next_open_at для пользователя: user=%s time=%s", user_id, time
+        )
         async with self.session() as session:
             stmt = (
                 update(User)
@@ -133,24 +153,26 @@ class UserService(Service):
             next_open_at = result.scalar_one_or_none()
 
             if next_open_at is None:
-                logger.warning("Обновление next_open_at: пользователь не найден id=%s", user_id)
+                logger.warning(
+                    "Обновление next_open_at: пользователь не найден id=%s", user_id
+                )
                 raise UserNotFound(user_id)
 
             return next_open_at
 
-    async def create_user(
-        self, user_id: int, username: str | None, name: str
-    ) -> User:
+    async def create_user(self, user_id: int, username: str | None, name: str) -> User:
         async with self.session() as session:
             user = self._create_user(session, user_id, username, name)
             session.add(user)
             await session.flush()
-            logger.info("Создан пользователь: id=%s username=%r name=%r", user_id, username, name)
+            logger.info(
+                "Создан пользователь: id=%s username=%r name=%r",
+                user_id,
+                username,
+                name,
+            )
             return user
 
-    async def update_user(
-        self, user_id: int, username: str | None, name: str
-    ) -> User:
+    async def update_user(self, user_id: int, username: str | None, name: str) -> User:
         async with self.session() as session:
             return await self._update_user(session, user_id, username, name)
-

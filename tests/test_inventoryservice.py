@@ -26,9 +26,7 @@ from animecards.database.models import (
 async def test_inventory_service_counts_and_paginates_each_inventory(
     tmp_path,
 ) -> None:
-    engine = create_async_engine(
-        f"sqlite+aiosqlite:///{tmp_path / 'inventory.db'}"
-    )
+    engine = create_async_engine(f"sqlite+aiosqlite:///{tmp_path / 'inventory.db'}")
     try:
         async with engine.begin() as connection:
             await connection.run_sync(Base.metadata.create_all)
@@ -87,7 +85,15 @@ async def test_inventory_service_counts_and_paginates_each_inventory(
             await session.flush()
             session.add_all(
                 [
-                    Card(id=2, name="Another Character", verse_id=1, rarity_id=1, icon="character.png", shiny_icon=None, droppable=True),
+                    Card(
+                        id=2,
+                        name="Another Character",
+                        verse_id=1,
+                        rarity_id=1,
+                        icon="character.png",
+                        shiny_icon=None,
+                        droppable=True,
+                    ),
                 ]
             )
             session.add_all(

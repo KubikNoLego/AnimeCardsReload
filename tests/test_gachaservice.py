@@ -35,7 +35,9 @@ def test_natural_drop_resets_its_pity_counter(gacha: GachaService) -> None:
     assert (pity.ssr, pity.sr, pity.s) == (2, 0, 6)
 
 
-def test_highest_guarantee_takes_priority_and_resets_its_counter(gacha: GachaService) -> None:
+def test_highest_guarantee_takes_priority_and_resets_its_counter(
+    gacha: GachaService,
+) -> None:
     pity = BannerPity(
         user_id=1,
         banner_id=1,
@@ -63,15 +65,15 @@ def test_non_ssr_seasonal_card_is_never_selected_as_shiny(gacha: GachaService) -
     )
 
     with patch.object(gacha, "select_shiny", return_value=True) as shiny_roll:
-        selected = gacha.select_cards(
-            [card], [gacha.rarities[3]], UserBuffs()
-        )
+        selected = gacha.select_cards([card], [gacha.rarities[3]], UserBuffs())
 
     assert selected == [(card, False)]
     shiny_roll.assert_not_called()
 
 
-def test_seasonal_ssr_is_duplicated_when_duplicator_is_enabled(gacha: GachaService) -> None:
+def test_seasonal_ssr_is_duplicated_when_duplicator_is_enabled(
+    gacha: GachaService,
+) -> None:
     card = SimpleNamespace(
         id=11,
         rarity_id=5,

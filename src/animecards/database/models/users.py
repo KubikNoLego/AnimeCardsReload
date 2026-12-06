@@ -1,6 +1,7 @@
 """Игроки, их профили, VIP-подписки и статистика по сезонам."""
 
 from datetime import datetime
+from time import timezone
 from typing import TYPE_CHECKING
 
 from sqlalchemy import BigInteger, DateTime, ForeignKey, Integer, String
@@ -36,63 +37,60 @@ class User(Base):
     balance: Mapped[int] = mapped_column(Integer, default=0)
     wins: Mapped[int] = mapped_column(Integer, default=0)
 
-
-    inventory: Mapped[list["UserCard"]] = relationship(
+    inventory: Mapped[list[UserCard]] = relationship(
         "UserCard", back_populates="user", lazy="selectin"
     )
-    items: Mapped[list["UserItem"]] = relationship(
+    items: Mapped[list[UserItem]] = relationship(
         "UserItem",
         back_populates="user",
         cascade="all, delete-orphan",
         lazy="selectin",
     )
-    titles: Mapped[list["UserTitle"]] = relationship(
+    titles: Mapped[list[UserTitle]] = relationship(
         "UserTitle",
         back_populates="user",
         cascade="all, delete-orphan",
         lazy="selectin",
     )
 
-    profile: Mapped["Profile"] = relationship(
+    profile: Mapped[Profile] = relationship(
         "Profile", back_populates="owner", lazy="selectin"
     )
-    vip: Mapped["VipSubscription"] = relationship(
+    vip: Mapped[VipSubscription] = relationship(
         "VipSubscription", back_populates="user", lazy="selectin", uselist=False
     )
 
-    referrals: Mapped[list["Referral"]] = relationship(
+    referrals: Mapped[list[Referral]] = relationship(
         "Referral",
         back_populates="referrer",
         foreign_keys=[Referral.user_id],
         lazy="selectin",
     )
-    clan_member: Mapped["ClanMember"] = relationship(
+    clan_member: Mapped[ClanMember] = relationship(
         "ClanMember", back_populates="user", lazy="selectin", uselist=False
     )
 
-    used_promos: Mapped[list["Promo"]] = relationship(
+    used_promos: Mapped[list[Promo]] = relationship(
         "Promo", back_populates="used_by", secondary="promo_users"
     )
 
-    daily_shop_purchases: Mapped[list["DailyShopPurchase"]] = relationship(
+    daily_shop_purchases: Mapped[list[DailyShopPurchase]] = relationship(
         "DailyShopPurchase", back_populates="user", lazy="selectin"
     )
 
-    seasons: Mapped[list["UserSeason"]] = relationship(
+    seasons: Mapped[list[UserSeason]] = relationship(
         "UserSeason", back_populates="user"
     )
 
-    deck: Mapped[list["PvPDeck"]] = relationship(
-        "PvPDeck", back_populates="user"
-    )
+    deck: Mapped[list[PvPDeck]] = relationship("PvPDeck", back_populates="user")
 
     @property
-    def clan(self) -> "Clan | None":
+    def clan(self) -> Clan | None:
         return self.clan_member.clan if self.clan_member else None
 
     @property
-    def today_shop_purchases(self) -> set["Item"]:
-        today = datetime.today().date()
+    def today_shop_purchases(self) -> set[Item]:
+        today = datetime.now(timezone.utc).date()
         return {
             purchase.item
             for purchase in self.daily_shop_purchases
@@ -100,7 +98,7 @@ class User(Base):
         }
 
     @property
-    def unlocked_titles(self) -> list["Title"]:
+    def unlocked_titles(self) -> list[Title]:
         return [user_title.title for user_title in self.titles]
 
 
@@ -117,13 +115,9 @@ class VipSubscription(Base):
     start_date: Mapped[datetime] = mapped_column(
         DateTime(timezone=True), nullable=False
     )
-    end_date: Mapped[datetime] = mapped_column(
-        DateTime(timezone=True), nullable=False
-    )
+    end_date: Mapped[datetime] = mapped_column(DateTime(timezone=True), nullable=False)
 
-    user: Mapped["User"] = relationship(
-        "User", back_populates="vip", lazy="selectin"
-    )
+    user: Mapped[User] = relationship("User", back_populates="vip", lazy="selectin")
 
 
 class Profile(Base):
@@ -132,21 +126,20 @@ class Profile(Base):
     __tablename__ = "profiles"
 
     id: Mapped[int] = mapped_column(
-        BigInteger, ForeignKey("users.id", ondelete="CASCADE"), unique=True, primary_key=True
+        BigInteger,
+        ForeignKey("users.id", ondelete="CASCADE"),
+        unique=True,
+        primary_key=True,
     )
 
-    title_id: Mapped[int | None] = mapped_column(
-        ForeignKey("titles.id"), default=None
-    )
-    title: Mapped["Title | None"] = relationship(
+    title_id: Mapped[int | None] = mapped_column(ForeignKey("titles.id"), default=None)
+    title: Mapped[Title | None] = relationship(
         "Title", back_populates="owners", lazy="selectin"
     )
 
-    joined: Mapped[datetime] = mapped_column(
-        DateTime(timezone=True), nullable=False
-    )
+    joined: Mapped[datetime] = mapped_column(DateTime(timezone=True), nullable=False)
 
-    owner: Mapped["User"] = relationship(
+    owner: Mapped[User] = relationship(
         "User", back_populates="profile", lazy="selectin"
     )
 
@@ -170,5 +163,5 @@ class UserSeason(Base):
     contribution: Mapped[int] = mapped_column(Integer, default=0)
     opens: Mapped[int] = mapped_column(Integer, default=0)
 
-    user: Mapped["User"] = relationship("User", back_populates="seasons")
-    season: Mapped["Season"] = relationship("Season")
+    user: Mapped[User] = relationship("User", back_populates="seasons")
+    season: Mapped[Season] = relationship("Season")

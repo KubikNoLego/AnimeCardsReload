@@ -1,8 +1,8 @@
 import logging
+
 from sqlalchemy import and_, select, update
 
 from ..models import Banner, BannerCard, BannerPity
-
 from .base import Repository
 
 logger = logging.getLogger(__name__)
@@ -32,7 +32,9 @@ class BannerRepository(Repository):
         )
         self.session.add(banner)
         await self.session.flush()
-        logger.info("Создан баннер: id=%s name=%r verse_id=%r", banner.id, name, verse_id)
+        logger.info(
+            "Создан баннер: id=%s name=%r verse_id=%r", banner.id, name, verse_id
+        )
         return banner
 
     async def add_card(self, banner_id: int, card_id: int) -> BannerCard:
@@ -51,7 +53,11 @@ class BannerRepository(Repository):
         entry = result.scalar_one_or_none()
 
         if entry is None:
-            logger.warning("Удаление карты из баннера: карта %s не найдена в баннере %s", card_id, banner_id)
+            logger.warning(
+                "Удаление карты из баннера: карта %s не найдена в баннере %s",
+                card_id,
+                banner_id,
+            )
             raise LookupError(
                 f"Карта с id={card_id} не входит в баннер с id={banner_id}"
             )
@@ -64,9 +70,7 @@ class BannerRepository(Repository):
 class BannerPityRepository(Repository):
     model = BannerPity
 
-    async def find_pity(
-        self, user_id: int, banner_id: int
-    ) -> BannerPity | None:
+    async def find_pity(self, user_id: int, banner_id: int) -> BannerPity | None:
         stmt = select(self.model).where(
             and_(
                 self.model.user_id == user_id,
@@ -76,9 +80,7 @@ class BannerPityRepository(Repository):
         result = await self.session.execute(stmt)
         return result.scalar_one_or_none()
 
-    async def get_or_create(
-        self, user_id: int, banner_id: int
-    ) -> BannerPity:
+    async def get_or_create(self, user_id: int, banner_id: int) -> BannerPity:
         pity = await self.find_pity(user_id, banner_id)
 
         if pity is not None:
@@ -89,9 +91,7 @@ class BannerPityRepository(Repository):
         await self.session.flush()
         return pity
 
-    async def increment(
-        self, user_id: int, banner_id: int, field: str
-    ) -> BannerPity:
+    async def increment(self, user_id: int, banner_id: int, field: str) -> BannerPity:
         if field not in {"ssr", "sr", "s"}:
             raise ValueError("Поле pity должно быть одним из: ssr, sr, s")
 
@@ -115,8 +115,7 @@ class BannerPityRepository(Repository):
 
         if pity is None:
             raise LookupError(
-                f"Pity для пользователя id={user_id} "
-                f"и баннера id={banner_id} не найден"
+                f"Pity для пользователя id={user_id} и баннера id={banner_id} не найден"
             )
 
         return pity

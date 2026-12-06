@@ -3,9 +3,9 @@ from sqlalchemy.ext.asyncio import async_sessionmaker, create_async_engine
 
 from animecards.backend.services.bannerservice import BannerService
 from animecards.database.models import (
-    Base,
     Banner,
     BannerCard,
+    Base,
     Card,
     Rarity,
     Verse,
@@ -17,9 +17,7 @@ from animecards.database.models import (
 async def test_card_pool_relationships_remain_available_after_session_closes(
     tmp_path, banner_id: int
 ) -> None:
-    engine = create_async_engine(
-        f"sqlite+aiosqlite:///{tmp_path / 'banners.db'}"
-    )
+    engine = create_async_engine(f"sqlite+aiosqlite:///{tmp_path / 'banners.db'}")
     try:
         async with engine.begin() as connection:
             await connection.run_sync(Base.metadata.create_all)

@@ -1,11 +1,12 @@
 import logging
+
 from sqlalchemy import update
 
 from ..models import Referral
-
 from .base import Repository
 
 logger = logging.getLogger(__name__)
+
 
 class ReferralRepository(Repository):
     model = Referral
@@ -19,8 +20,7 @@ class ReferralRepository(Repository):
 
     async def find_unclaimed(self, user_id: int) -> list[Referral]:
         return await self.filter(
-            self.model.user_id == user_id,
-            self.model.claimed == False
+            self.model.user_id == user_id, self.model.claimed == False
         )
 
     async def create_referral(
@@ -36,7 +36,12 @@ class ReferralRepository(Repository):
         )
         self.session.add(entry)
         await self.session.flush()
-        logger.info("Создан реферал: user=%s referral=%s reward=%s", user_id, referral_id, reward)
+        logger.info(
+            "Создан реферал: user=%s referral=%s reward=%s",
+            user_id,
+            referral_id,
+            reward,
+        )
         return entry
 
     async def claim_reward(self, referral_id: int) -> Referral:
@@ -50,7 +55,9 @@ class ReferralRepository(Repository):
         updated = result.scalar_one_or_none()
 
         if updated is None:
-            logger.warning("Получение награды по рефералу: реферал не найден id=%s", referral_id)
+            logger.warning(
+                "Получение награды по рефералу: реферал не найден id=%s", referral_id
+            )
             raise LookupError(f"Реферал с id={referral_id} не найден")
 
         logger.info("Награда по рефералу получена: referral=%s", referral_id)

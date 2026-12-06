@@ -33,7 +33,5 @@ class DailyShopPurchase(Base):
         Integer, ForeignKey("items.id", ondelete="CASCADE"), nullable=False
     )
 
-    user: Mapped["User"] = relationship(
-        "User", back_populates="daily_shop_purchases"
-    )
-    item: Mapped["Item"] = relationship("Item", lazy="selectin")
+    user: Mapped[User] = relationship("User", back_populates="daily_shop_purchases")
+    item: Mapped[Item] = relationship("Item", lazy="selectin")

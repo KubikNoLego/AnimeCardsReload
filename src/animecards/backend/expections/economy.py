@@ -15,6 +15,5 @@ class InsufficientFundsError(EconomyError):
         self.available = available
 
         super().__init__(
-            f"Недостаточно валюты: "
-            f"требуется {required}, доступно {available}."
+            f"Недостаточно валюты: требуется {required}, доступно {available}."
         )

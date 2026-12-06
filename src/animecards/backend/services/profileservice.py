@@ -1,5 +1,5 @@
-
 import logging
+
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from animecards.backend.services.abstract import Service
@@ -42,7 +42,5 @@ class ProfileService(Service):
         self, session: AsyncSession, user_id: int, title_id: int | None
     ) -> int | None:
         current_id = await ProfileRepository(session).set_title(user_id, title_id)
-        logger.info(
-            "Установлен титул профилю: user=%s title=%s", user_id, title_id
-        )
+        logger.info("Установлен титул профилю: user=%s title=%s", user_id, title_id)
         return current_id

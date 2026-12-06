@@ -25,9 +25,7 @@ class InventoryService(Service):
     ) -> None:
         super().__init__(sessionmaker)
 
-    async def count_user_cards(
-        self, user_id: int, filters: UserCardState
-    ) -> int:
+    async def count_user_cards(self, user_id: int, filters: UserCardState) -> int:
         stmt = (
             select(func.count())
             .select_from(UserCard)
@@ -89,9 +87,7 @@ class InventoryService(Service):
             result = await session.execute(stmt)
             return result.scalar_one()
 
-    async def get_user_items(
-        self, user_id: int, filters: ItemState
-    ) -> list[UserItem]:
+    async def get_user_items(self, user_id: int, filters: ItemState) -> list[UserItem]:
         stmt = (
             select(UserItem)
             .options(selectinload(UserItem.item))
@@ -118,9 +114,7 @@ class InventoryService(Service):
             result = await session.execute(stmt)
             return list(result.scalars().all())
 
-    async def count_user_titles(
-        self, user_id: int, filters: TitleState
-    ) -> int:
+    async def count_user_titles(self, user_id: int, filters: TitleState) -> int:
         stmt = (
             select(func.count())
             .select_from(UserTitle)
@@ -140,9 +134,7 @@ class InventoryService(Service):
             select(UserTitle)
             .join(Title, Title.id == UserTitle.title_id)
             .join(Rarity, Rarity.id == Title.rarity_id)
-            .options(
-                selectinload(UserTitle.title).selectinload(Title.rarity)
-            )
+            .options(selectinload(UserTitle.title).selectinload(Title.rarity))
             .where(UserTitle.user_id == user_id)
         )
         if filters.rarity is not None:

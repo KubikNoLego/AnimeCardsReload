@@ -2,19 +2,33 @@ from aiogram.types import DisabledButton, InlineKeyboardButton
 from aiogram.utils.keyboard import InlineKeyboardBuilder
 
 from animecards.backend.bot.keyboards.base import back
-from animecards.backend.bot.keyboards.data.pagination import PaginationCallback, PaginationResetCallback, PaginationSelectCallback, PaginationSortCallback, PaginationSortChangeCallback, SortCallback
+from animecards.backend.bot.keyboards.data.pagination import (
+    PaginationCallback,
+    PaginationResetCallback,
+    PaginationSelectCallback,
+    PaginationSortCallback,
+    PaginationSortChangeCallback,
+    SortCallback,
+)
 from animecards.backend.bot.models.pagination import OrderEnum
 
 
 def inventories_kb():
     builder = InlineKeyboardBuilder()
-    builder.button(text="🗃️ Карты", callback_data=PaginationCallback(category="usercards", step=0))
-    builder.button(text="👑 Титулы", callback_data=PaginationCallback(category="titles", step=0))
-    builder.button(text="🔨 Предметы", callback_data=PaginationCallback(category="items", step=0))
+    builder.button(
+        text="🗃️ Карты", callback_data=PaginationCallback(category="usercards", step=0)
+    )
+    builder.button(
+        text="👑 Титулы", callback_data=PaginationCallback(category="titles", step=0)
+    )
+    builder.button(
+        text="🔨 Предметы", callback_data=PaginationCallback(category="items", step=0)
+    )
 
     builder.adjust(1)
 
     return builder.as_markup()
+
 
 def inventory_page_kb(category: str, page: int, total_pages: int):
     builder = InlineKeyboardBuilder()
@@ -22,10 +36,7 @@ def inventory_page_kb(category: str, page: int, total_pages: int):
     if category in ("titles"):
         builder.button(
             text="🏷 Выбрать",
-            callback_data=PaginationSelectCallback(
-                category=category,
-                page=page
-            )
+            callback_data=PaginationSelectCallback(category=category, page=page),
         )
 
     navigation = []
@@ -34,9 +45,7 @@ def inventory_page_kb(category: str, page: int, total_pages: int):
         navigation.append(
             InlineKeyboardButton(
                 text="⬅️",
-                callback_data=PaginationCallback(
-                    category=category, step=-1
-                ).pack(),
+                callback_data=PaginationCallback(category=category, step=-1).pack(),
             )
         )
 
@@ -45,7 +54,7 @@ def inventory_page_kb(category: str, page: int, total_pages: int):
             InlineKeyboardButton(
                 text=f"{page + 1}/{total_pages}",
                 callback_data="ignore",
-                disabled=DisabledButton()
+                disabled=DisabledButton(),
             )
         )
 
@@ -53,9 +62,7 @@ def inventory_page_kb(category: str, page: int, total_pages: int):
         navigation.append(
             InlineKeyboardButton(
                 text="➡️",
-                callback_data=PaginationCallback(
-                    category=category, step=1
-                ).pack(),
+                callback_data=PaginationCallback(category=category, step=1).pack(),
             )
         )
 
@@ -68,9 +75,7 @@ def inventory_page_kb(category: str, page: int, total_pages: int):
         fast_navigation.append(
             InlineKeyboardButton(
                 text="⏮️ 10",
-                callback_data=PaginationCallback(
-                    category=category, step=-10
-                ).pack(),
+                callback_data=PaginationCallback(category=category, step=-10).pack(),
             )
         )
 
@@ -78,9 +83,7 @@ def inventory_page_kb(category: str, page: int, total_pages: int):
         fast_navigation.append(
             InlineKeyboardButton(
                 text="10 ⏭️",
-                callback_data=PaginationCallback(
-                    category=category, step=10
-                ).pack(),
+                callback_data=PaginationCallback(category=category, step=10).pack(),
             )
         )
 
@@ -89,14 +92,12 @@ def inventory_page_kb(category: str, page: int, total_pages: int):
 
     builder.row(
         InlineKeyboardButton(
-            text="⚙️ Сортировка",
-            callback_data=SortCallback(
-                category=category
-            ).pack()
+            text="⚙️ Сортировка", callback_data=SortCallback(category=category).pack()
         )
     )
 
     return builder.as_markup()
+
 
 def inventory_sort_kb(category: str, filters):
     builder = InlineKeyboardBuilder()
@@ -106,14 +107,11 @@ def inventory_sort_kb(category: str, filters):
     for field, text in special_fields:
         if field in filters.model_fields:
             builder.button(
-                text=text, 
+                text=text,
                 callback_data=PaginationSortCallback(
-                    category=category,
-                    field=field,
-                    page=0
-                )
+                    category=category, field=field, page=0
+                ),
             )
-        
 
     sort_options = {
         "usercards": {
@@ -127,7 +125,7 @@ def inventory_sort_kb(category: str, filters):
         "titles": {
             "rarity": "💎 Редкость",
             "obtained": "📅 Дата получения",
-        }
+        },
     }
 
     for value, label in sort_options[category].items():
@@ -139,7 +137,7 @@ def inventory_sort_kb(category: str, filters):
                 category=category,
                 field="sort_by",
                 value=value,
-            )
+            ),
         )
 
     builder.button(
@@ -151,30 +149,27 @@ def inventory_sort_kb(category: str, filters):
         callback_data=PaginationSortChangeCallback(
             category=category,
             field="sort_order",
-            value=(
-                "asc"
-                if filters.sort_order == OrderEnum.DESC
-                else "desc"
-            )
-        )
+            value=("asc" if filters.sort_order == OrderEnum.DESC else "desc"),
+        ),
     )
 
     builder.button(
         text="♻️ Сбросить фильтры",
         callback_data=PaginationResetCallback(
             category=category,
-        )
+        ),
     )
 
-    builder.attach(InlineKeyboardBuilder.from_markup(back(PaginationCallback(
-            category=category,
-            step=0
-        ).pack())))
-
+    builder.attach(
+        InlineKeyboardBuilder.from_markup(
+            back(PaginationCallback(category=category, step=0).pack())
+        )
+    )
 
     builder.adjust(1)
 
     return builder.as_markup()
+
 
 def inventory_options_kb(
     category: str,
@@ -234,11 +229,10 @@ def inventory_options_kb(
     if total_pages:
         builder.row(*navigation)
 
-    builder.attach(InlineKeyboardBuilder.from_markup(back(PaginationCallback(
-            category=category,
-            step=0
-        ).pack())))
-
+    builder.attach(
+        InlineKeyboardBuilder.from_markup(
+            back(PaginationCallback(category=category, step=0).pack())
+        )
+    )
 
     return builder.as_markup()
-

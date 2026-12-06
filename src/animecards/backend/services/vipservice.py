@@ -1,19 +1,16 @@
-
 import calendar
 import logging
-from datetime import datetime, timezone
+from datetime import UTC, datetime
 
 from animecards.database.models import VipSubscription
 from animecards.database.repositories import VipRepository
 
 from .abstract import Service
 
-
 logger = logging.getLogger(__name__)
 
 
 class VipService(Service):
-
     async def get_vip(self, user_id: int) -> VipSubscription | None:
         logger.debug("Получение VIP-подписки: user=%s", user_id)
 
@@ -26,7 +23,7 @@ class VipService(Service):
         if vip is None:
             return False
 
-        return vip.end_date > datetime.now(timezone.utc)
+        return vip.end_date > datetime.now(UTC)
 
     async def grant_vip(
         self,
@@ -36,7 +33,7 @@ class VipService(Service):
         if months <= 0:
             raise ValueError("Количество месяцев должно быть положительным")
 
-        now = datetime.now(timezone.utc)
+        now = datetime.now(UTC)
 
         logger.info(
             "Выдача VIP: user=%s months=%s",

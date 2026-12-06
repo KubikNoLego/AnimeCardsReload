@@ -6,6 +6,7 @@ from pydantic import BaseModel
 if TYPE_CHECKING:
     from .snapshot import PvPCardSnapshot
 
+
 class PvPRoundResult(BaseModel):
     rarity_id: int
 
@@ -13,6 +14,7 @@ class PvPRoundResult(BaseModel):
     player2_card: PvPCardSnapshot
 
     winner_id: int | None
+
 
 class PvPResult(BaseModel):
     id: int

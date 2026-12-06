@@ -1,6 +1,6 @@
 import logging
 import random
-from datetime import datetime, timedelta, timezone
+from datetime import UTC, datetime, timedelta
 
 from sqlalchemy import or_, select, update
 from sqlalchemy.ext.asyncio import AsyncSession
@@ -8,13 +8,14 @@ from sqlalchemy.orm import lazyload, selectinload
 
 from animecards.backend.bot.settings import Settings
 from animecards.backend.expections import InsufficientFundsError, UserNotFound
+from animecards.backend.services.abstract import Service
 from animecards.backend.services.bannerservice import BannerService
 from animecards.backend.services.buffsservice import BuffsService, UserBuffs
 from animecards.backend.services.rarityservice import RarityService
 from animecards.database.models.banners import Banner, BannerPity
 from animecards.database.models.cards import Card, Rarity, UserCard
+from animecards.database.models.titles import Title
 from animecards.database.models.types import CardType
-from animecards.database.models.titles import Title, UserTitle
 from animecards.database.models.users import User
 from animecards.database.repositories.gacha_history_repository import (
     GachaHistoryRepository,
@@ -23,15 +24,11 @@ from animecards.database.repositories.title_repository import (
     TitleRepository,
     UserTitleRepository,
 )
-from animecards.backend.services.abstract import Service
-
 
 logger = logging.getLogger(__name__)
 
 
 class GachaService(Service):
-    
-    
     async def check_req(
         self,
         banner_id: int,
@@ -46,9 +43,7 @@ class GachaService(Service):
                 select(User).where(User.id == user_id).options(lazyload("*"))
             )
             banner = await session.scalar(
-                select(Banner)
-                .where(Banner.id == banner_id)
-                .options(lazyload("*"))
+                select(Banner).where(Banner.id == banner_id).options(lazyload("*"))
             )
             if user is None or banner is None:
                 return False
@@ -59,15 +54,15 @@ class GachaService(Service):
                 next_open_at = user.next_open_at
                 if next_open_at is None:
                     return True
-                return self._as_utc(next_open_at) <= datetime.now(timezone.utc)
+                return self._as_utc(next_open_at) <= datetime.now(UTC)
 
             return user.balance >= Settings.gacha.open_cost * amount
 
     @staticmethod
     def _as_utc(value: datetime) -> datetime:
         if value.tzinfo is None:
-            return value.replace(tzinfo=timezone.utc)
-        return value.astimezone(timezone.utc)
+            return value.replace(tzinfo=UTC)
+        return value.astimezone(UTC)
 
     @staticmethod
     def _standard_cooldown(now: datetime) -> timedelta:
@@ -101,13 +96,11 @@ class GachaService(Service):
                 continue
 
             seasonal_cards = [
-                card for card in filtered_cards
-                if card.card_type == CardType.SEASONAL
+                card for card in filtered_cards if card.card_type == CardType.SEASONAL
             ]
 
             non_seasonal_cards = [
-                card for card in filtered_cards
-                if card.card_type != CardType.SEASONAL
+                card for card in filtered_cards if card.card_type != CardType.SEASONAL
             ]
 
             if seasonal_cards and non_seasonal_cards:
@@ -194,17 +187,21 @@ class GachaService(Service):
         weights = []
         for rarity in self.rarities.values():
             multiplier = getattr(rarity, "luck_multiplier", 1.0)
-            weight = rarity.drop_rate * (1 + ((buffs.luck -1) * multiplier))
+            weight = rarity.drop_rate * (1 + ((buffs.luck - 1) * multiplier))
             if (
                 rarity.id == Settings.rarities.get("SSR", 5)
                 and pity.ssr >= Settings.gacha.soft_pity
             ):
-                weight += (pity.ssr - Settings.gacha.soft_pity) * Settings.gacha.soft_step
+                weight += (
+                    pity.ssr - Settings.gacha.soft_pity
+                ) * Settings.gacha.soft_step
             weights.append(weight)
 
         if any(weight < 0 for weight in weights) or sum(weights) <= 0:
             logger.error("Некорректные веса выпадения редкостей: %s", weights)
-            raise ValueError("Сумма весов выпадения редкостей должна быть положительной")
+            raise ValueError(
+                "Сумма весов выпадения редкостей должна быть положительной"
+            )
 
         return random.choices(list(self.rarities.values()), weights=weights, k=1)[0]
 
@@ -239,14 +236,14 @@ class GachaService(Service):
             user_card = user_cards_by_id.get(card.id)
             if not user_card:
                 user_card = UserCard(
-                                user_id=user_id,
-                                card_id=card.id,
-                                quantity=1,
-                                shiny=shiny,
-                            )
+                    user_id=user_id,
+                    card_id=card.id,
+                    quantity=1,
+                    shiny=shiny,
+                )
                 session.add(user_card)
                 user_cards_by_id[card.id] = user_card
-                
+
                 display_cards.append((card, shiny))
                 if not is_seasonal:
                     yens += card.price(shiny)
@@ -271,7 +268,10 @@ class GachaService(Service):
 
         logger.debug(
             "Карты выданы: user=%s cards=%s yens=%s bonus=%s",
-            user_id, len(cards), yens, bonus_yen,
+            user_id,
+            len(cards),
+            yens,
+            bonus_yen,
         )
         return yens, bonus_yen, display_cards
 
@@ -289,7 +289,9 @@ class GachaService(Service):
         )
         logger.debug(
             "История гачи записана: user=%s banner=%s cards=%s",
-            user_id, banner_id, len(cards),
+            user_id,
+            banner_id,
+            len(cards),
         )
 
     async def open_banner(
@@ -298,25 +300,33 @@ class GachaService(Service):
         if amount < 1:
             logger.warning(
                 "Запрошено некорректное количество открытий: user=%s amount=%s",
-                user_id, amount,
+                user_id,
+                amount,
             )
             raise ValueError("Количество открытий должно быть больше нуля")
 
         logger.info(
             "Начато открытие баннера: user=%s banner=%s amount=%s",
-            user_id, banner_id, amount,
+            user_id,
+            banner_id,
+            amount,
         )
         async with self.session() as session:
             user = await session.scalar(
-                select(User).where(User.id == user_id).options(selectinload(User.vip)).with_for_update()
+                select(User)
+                .where(User.id == user_id)
+                .options(selectinload(User.vip))
+                .with_for_update()
             )
 
             if not user:
-                logger.warning("Пользователь не найден при открытии гачи: user=%s", user_id)
+                logger.warning(
+                    "Пользователь не найден при открытии гачи: user=%s", user_id
+                )
                 raise UserNotFound(user_id)
-            
-            now = datetime.now(timezone.utc)
-            
+
+            now = datetime.now(UTC)
+
             if banner_id == Settings.gacha.standard_banner_id:
                 if amount != 1:
                     raise ValueError("Стандартный баннер можно открыть только 1 раз")
@@ -338,7 +348,15 @@ class GachaService(Service):
                     raise ValueError("Стандартный баннер пока недоступен")
                 user.next_open_at = next_open_at
             else:
-                required_balance = int(Settings.gacha.open_cost if not user.vip else Settings.gacha.open_cost * (1 - Settings.vip.seasonal_banner_discount)) * amount
+                required_balance = (
+                    int(
+                        Settings.gacha.open_cost
+                        if not user.vip
+                        else Settings.gacha.open_cost
+                        * (1 - Settings.vip.seasonal_banner_discount)
+                    )
+                    * amount
+                )
                 new_balance = await session.scalar(
                     update(User)
                     .where(
@@ -349,14 +367,18 @@ class GachaService(Service):
                     .returning(User.balance)
                 )
                 if new_balance is None:
-                    raise InsufficientFundsError(required=required_balance, available=user.balance)
+                    raise InsufficientFundsError(
+                        required=required_balance, available=user.balance
+                    )
                 user.balance = new_balance
 
             banner = await session.scalar(
                 select(Banner).where(Banner.id == banner_id).options(lazyload("*"))
             )
             if banner is None:
-                logger.warning("Баннер не найден при открытии гачи: banner=%s", banner_id)
+                logger.warning(
+                    "Баннер не найден при открытии гачи: banner=%s", banner_id
+                )
                 raise LookupError(f"Баннер с id={banner_id} не найден")
 
             rarities = await RarityService(self.sessionmaker).get_rarities(
@@ -394,7 +416,6 @@ class GachaService(Service):
 
             selected_cards = self.select_cards(pool, selected_rarities, buffs)
 
-
             yens, bonus, cards = await self.grant_cards(
                 session,
                 selected_cards,
@@ -409,7 +430,11 @@ class GachaService(Service):
 
             logger.info(
                 "Баннер открыт: user=%s banner=%s cards=%s yens=%s bonus=%s",
-                user_id, banner_id, len(cards), yens, bonus,
+                user_id,
+                banner_id,
+                len(cards),
+                yens,
+                bonus,
             )
             return yens, bonus_from_buff, bonus, cards
 
@@ -417,35 +442,30 @@ class GachaService(Service):
 
         async with self.session() as session:
             user = await session.scalar(
-                        select(User).where(User.id == user_id).options(lazyload("*"))
-                    )
+                select(User).where(User.id == user_id).options(lazyload("*"))
+            )
             if not user:
                 raise LookupError("Пользователя не существует")
 
             if user.balance < Settings.gacha.title_open_cost:
-                raise InsufficientFundsError(required=Settings.gacha.title_open_cost, available=user.balance)
+                raise InsufficientFundsError(
+                    required=Settings.gacha.title_open_cost, available=user.balance
+                )
 
             rarities = await RarityService(self.sessionmaker).get_rarities(
-                            session=session
-                        )
+                session=session
+            )
             if not rarities:
                 logger.error("Не настроены редкости для открытия гачи")
                 raise LookupError("Редкостей должно быть > 0")
             self.rarities = {rarity.id: rarity for rarity in rarities}
 
             buffs = await BuffsService(self.sessionmaker).get_buffs(
-                            user_id, session=session
-                        )
+                user_id, session=session
+            )
 
             rarity = self.select_rarity(
-                BannerPity(
-                    user_id=0,
-                    banner_id=0,
-                    ssr=85,
-                    sr=0,
-                    s=0
-                ), 
-                buffs
+                BannerPity(user_id=0, banner_id=0, ssr=85, sr=0, s=0), buffs
             )
 
             titles = await TitleRepository(session).find_by_rarity(rarity.id)
@@ -455,20 +475,18 @@ class GachaService(Service):
                     "Нет доступных для дропа титулов с редкостью id=%s",
                     rarity.id,
                 )
-                raise LookupError(
-                    f"Нет доступных титулов с редкостью {rarity.name}"
-                )
+                raise LookupError(f"Нет доступных титулов с редкостью {rarity.name}")
 
             title = random.choice(droppable)
 
-            is_new = await UserTitleRepository(session).grant_title(
-                user_id, title.id
-            )
+            is_new = await UserTitleRepository(session).grant_title(user_id, title.id)
 
             user.balance -= Settings.gacha.title_open_cost
 
             logger.info(
                 "Титул открыт: user=%s title=%s rarity=%s",
-                user_id, title.id, rarity.id,
+                user_id,
+                title.id,
+                rarity.id,
             )
             return title, is_new

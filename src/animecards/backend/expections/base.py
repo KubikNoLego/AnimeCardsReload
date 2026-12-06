@@ -1,5 +1,4 @@
 class AnimeCardsError(Exception):
-
     def __init__(
         self,
         message: str = "Произошла неожиданная ошибка",

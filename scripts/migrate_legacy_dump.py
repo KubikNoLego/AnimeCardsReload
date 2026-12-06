@@ -8,10 +8,10 @@ import asyncio
 import os
 import re
 import sys
+import unicodedata
 from datetime import datetime
 from pathlib import Path
 from typing import Any
-import unicodedata
 
 from sqlalchemy import insert, select, text
 from sqlalchemy.engine import make_url
@@ -20,10 +20,10 @@ from sqlalchemy.ext.asyncio import create_async_engine
 ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT / "src"))
 
-from animecards.database.models import (  # noqa: E402
-    Base,
+from animecards.database.models import (
     Banner,
     BannerCard,
+    Base,
     Card,
     CardType,
     Clan,
@@ -193,7 +193,11 @@ def read_copy_tables(dump_path: Path) -> dict[str, list[dict[str, str | None]]]:
                     )
                 if table in SOURCE_TABLES:
                     rows.append(
-                        dict(zip(columns, (_decode_copy_field(field) for field in fields)))
+                        dict(
+                            zip(
+                                columns, (_decode_copy_field(field) for field in fields)
+                            )
+                        )
                     )
             else:
                 raise ValueError(f"{dump_path}:{line_number}: unterminated COPY block")
@@ -205,7 +209,9 @@ def read_copy_tables(dump_path: Path) -> dict[str, list[dict[str, str | None]]]:
 
     missing = SOURCE_TABLES - tables.keys()
     if missing:
-        raise ValueError(f"{dump_path}: missing COPY data for {', '.join(sorted(missing))}")
+        raise ValueError(
+            f"{dump_path}: missing COPY data for {', '.join(sorted(missing))}"
+        )
     return tables
 
 
@@ -244,18 +250,16 @@ def _migrate_card_icon(
 
     prefix, legacy_suffix = stem.rsplit("_", 1)
     try:
-        rarity_suffix = rarity_suffix_override or ICON_RARITY_SUFFIXES[
-            legacy_suffix.casefold()
-        ]
+        rarity_suffix = (
+            rarity_suffix_override or ICON_RARITY_SUFFIXES[legacy_suffix.casefold()]
+        )
     except KeyError as error:
         raise ValueError(
             f"Unknown card icon rarity suffix in {icon!r}: {legacy_suffix!r}"
         ) from error
 
     icon_name = f"{prefix}_{rarity_suffix}{icon_path.suffix}"
-    shiny_name = (
-        f"{prefix}_{rarity_suffix}(shiny){icon_path.suffix}" if shiny else None
-    )
+    shiny_name = f"{prefix}_{rarity_suffix}(shiny){icon_path.suffix}" if shiny else None
     return icon_name, shiny_name
 
 
@@ -296,15 +300,12 @@ def build_target_rows(
         source_id = _integer(row, "id")
         name = _value(row, "name")
         try:
-            rarity_id, target_name, drop_rate, luck_multiplier, value = (
-                RARITY_SETTINGS[name]
-            )
+            rarity_id, target_name, drop_rate, luck_multiplier, value = RARITY_SETTINGS[
+                name
+            ]
         except KeyError as error:
             raise ValueError(f"Unsupported source rarity {name!r}") from error
-        if (
-            name in rarity_id_by_name
-            or source_id in rarity_id_map
-        ):
+        if name in rarity_id_by_name or source_id in rarity_id_map:
             raise ValueError(f"Duplicate source rarity {name!r} or ID {source_id}")
         rarity_id_by_name[name] = rarity_id
         rarity_id_map[source_id] = rarity_id
@@ -323,14 +324,15 @@ def build_target_rows(
         old_rate = rarity["drop_rate"]
         rarity["drop_rate"] += drop_rate
         rarity["luck_multiplier"] = (
-            (rarity["luck_multiplier"] * old_rate + luck_multiplier * drop_rate)
-            / rarity["drop_rate"]
-        )
+            rarity["luck_multiplier"] * old_rate + luck_multiplier * drop_rate
+        ) / rarity["drop_rate"]
         rarity["value"] = max(rarity["value"], value)
 
     if set(rarity_id_by_name) != set(RARITY_SETTINGS):
         missing = set(RARITY_SETTINGS) - set(rarity_id_by_name)
-        raise ValueError(f"Source dump is missing rarities: {', '.join(sorted(missing))}")
+        raise ValueError(
+            f"Source dump is missing rarities: {', '.join(sorted(missing))}"
+        )
     rarities = sorted(rarities_by_id.values(), key=lambda rarity: rarity["id"])
 
     verses = []
@@ -414,7 +416,9 @@ def build_target_rows(
         )
 
     shiny_icon_by_base_id = {
-        base_id: _migrate_card_icon(_value(source_cards[shiny_id], "icon"), shiny=True)[1]
+        base_id: _migrate_card_icon(_value(source_cards[shiny_id], "icon"), shiny=True)[
+            1
+        ]
         for shiny_id, base_id in shiny_base_by_id.items()
     }
 
@@ -494,7 +498,9 @@ def build_target_rows(
 
         source_rarity_id = _integer(row, "rarity_id")
         if source_rarity_id not in rarity_id_map:
-            raise ValueError(f"Title {title_id} refers to unknown rarity {source_rarity_id}")
+            raise ValueError(
+                f"Title {title_id} refers to unknown rarity {source_rarity_id}"
+            )
         titles.append(
             {
                 "id": title_id,
@@ -516,7 +522,9 @@ def build_target_rows(
         profile_user_ids.add(user_id)
         title_id = row.get("title_id")
         if title_id is not None and int(title_id) not in title_ids:
-            raise ValueError(f"Profile for user {user_id} refers to unknown title {title_id}")
+            raise ValueError(
+                f"Profile for user {user_id} refers to unknown title {title_id}"
+            )
         profiles.append(
             {
                 "id": user_id,
@@ -638,17 +646,12 @@ async def _run(args: argparse.Namespace) -> None:
         or os.environ.get("DB_URL")
     )
     if not target_url:
-        raise ValueError(
-            "Set MIGRATION_DATABASE_URL or DB_URL, or pass --database-url"
-        )
+        raise ValueError("Set MIGRATION_DATABASE_URL or DB_URL, or pass --database-url")
 
     await migrate(target_url, rows)
     print(
         "Migration complete: "
-        + ", ".join(
-            f"{table}={len(table_rows)}"
-            for table, table_rows in rows.items()
-        )
+        + ", ".join(f"{table}={len(table_rows)}" for table, table_rows in rows.items())
         + "; clans were not imported"
     )
 

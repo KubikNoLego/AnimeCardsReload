@@ -3,7 +3,6 @@ from datetime import datetime
 from sqlalchemy import select, update
 
 from ..models import VipSubscription
-
 from .base import Repository
 
 
@@ -53,9 +52,7 @@ class VipRepository(Repository):
         vip = await self.find_by_user(user_id)
 
         if vip is None:
-            raise LookupError(
-                f"VIP-подписка пользователя с id={user_id} не найдена"
-            )
+            raise LookupError(f"VIP-подписка пользователя с id={user_id} не найдена")
 
         await self.session.delete(vip)
         await self.session.flush()

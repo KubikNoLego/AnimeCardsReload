@@ -1,7 +1,6 @@
 from sqlalchemy import select, update
 
 from ..models import Verse
-
 from .base import Repository
 
 

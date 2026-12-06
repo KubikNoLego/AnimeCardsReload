@@ -1,16 +1,16 @@
 from collections.abc import Collection
 from dataclasses import dataclass
-from datetime import datetime, timezone
+from datetime import UTC, datetime
 
 from sqlalchemy import select
 from sqlalchemy.ext.asyncio import AsyncSession
 from sqlalchemy.orm import lazyload
 
-from animecards.backend.services.abstract import Service
 from animecards.backend.bot.settings import Settings
+from animecards.backend.services.abstract import Service
 from animecards.database.models.items import Item, UserItem
 from animecards.database.models.titles import Title
-from animecards.database.models.users import Profile, User, VipSubscription
+from animecards.database.models.users import Profile, VipSubscription
 
 
 @dataclass
@@ -27,21 +27,20 @@ class UserBuffs:
         return f"{sign}{abs(round(value * 100, 3))}%"
 
     def __str__(self) -> str:
-        return "\n".join([
-            f"🍀 Бонус на удачу: {self.format_percent(self.luck - 1)}",
-            f"👝 Бонус на ¥: {self.format_percent(self.yen - 1)}",
-            f"⌛ Бонус на время открытия: "
-            f"{'+' if self.cooldown <= 0 else '-'}"
-            f"{abs(round(self.cooldown, 3))} мин.",
-            f"🎫 Дубликатор: {'✅' if self.duplicator else '❎'}",
-            f"✨ Shiny-бонус: {self.format_percent(self.shiny)}",
-        ])
-
+        return "\n".join(
+            [
+                f"🍀 Бонус на удачу: {self.format_percent(self.luck - 1)}",
+                f"👝 Бонус на ¥: {self.format_percent(self.yen - 1)}",
+                f"⌛ Бонус на время открытия: "
+                f"{'+' if self.cooldown <= 0 else '-'}"
+                f"{abs(round(self.cooldown, 3))} мин.",
+                f"🎫 Дубликатор: {'✅' if self.duplicator else '❎'}",
+                f"✨ Shiny-бонус: {self.format_percent(self.shiny)}",
+            ]
+        )
 
 
 class BuffsService(Service):
-
-
     async def get_buffs(
         self, user_id: int, *, session: AsyncSession | None = None
     ) -> UserBuffs:
@@ -51,9 +50,7 @@ class BuffsService(Service):
         async with self.session() as session:
             return await self._get_buffs(session, user_id)
 
-    async def _get_buffs(
-        self, session: AsyncSession, user_id: int
-    ) -> UserBuffs:
+    async def _get_buffs(self, session: AsyncSession, user_id: int) -> UserBuffs:
         buffs = UserBuffs()
         result = await session.execute(
             select(Profile.id, Title)
@@ -80,13 +77,13 @@ class BuffsService(Service):
         )
         if vip_subscription is not None and vip_subscription.end_date is not None:
             if vip_subscription.end_date.tzinfo is None:
-                end_date = vip_subscription.end_date.replace(tzinfo=timezone.utc)
+                end_date = vip_subscription.end_date.replace(tzinfo=UTC)
             else:
                 end_date = vip_subscription.end_date
-            user_vip = end_date > datetime.now(timezone.utc)
+            user_vip = end_date > datetime.now(UTC)
         else:
             user_vip = False
-        
+
         return self.calculate_buffs(buffs, profile[1], active_item_codes, user_vip)
 
     @staticmethod

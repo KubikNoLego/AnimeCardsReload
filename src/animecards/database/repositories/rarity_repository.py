@@ -1,7 +1,6 @@
 from sqlalchemy import select
 
 from ..models import Rarity
-
 from .base import Repository
 
 

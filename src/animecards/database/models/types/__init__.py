@@ -1,7 +1,4 @@
-from .pydantic import PydanticType
 from .enums import CardType
+from .pydantic import PydanticType
 
-__all__ = [
-    "PydanticType",
-    "CardType"
-]
+__all__ = ["CardType", "PydanticType"]

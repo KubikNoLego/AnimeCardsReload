@@ -39,7 +39,7 @@ class Referral(Base):
     reward: Mapped[int] = mapped_column(Integer, default=0)
     claimed: Mapped[bool] = mapped_column(Boolean, default=False)
 
-    referral: Mapped["User"] = relationship("User", foreign_keys=[referral_id])
-    referrer: Mapped["User"] = relationship(
+    referral: Mapped[User] = relationship("User", foreign_keys=[referral_id])
+    referrer: Mapped[User] = relationship(
         "User", back_populates="referrals", foreign_keys=[user_id]
     )

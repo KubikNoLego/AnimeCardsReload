@@ -1,7 +1,6 @@
 from sqlalchemy import select, update
 
 from ..models import Title, UserTitle
-
 from .base import Repository
 
 
@@ -13,7 +12,7 @@ class TitleRepository(Repository):
         return titles[0] if titles else None
 
     async def find_droppable(self) -> list[Title]:
-        return await self.filter(self.model.droppable == True)  # noqa: E712
+        return await self.filter(self.model.droppable == True)
 
     async def find_by_rarity(self, rarity_id: int) -> list[Title]:
         return await self.filter(self.model.rarity_id == rarity_id)
@@ -57,9 +56,7 @@ class UserTitleRepository(Repository):
     async def find_by_user(self, user_id: int) -> list[UserTitle]:
         return await self.filter(self.model.user_id == user_id)
 
-    async def find_user_title(
-        self, user_id: int, title_id: int
-    ) -> UserTitle | None:
+    async def find_user_title(self, user_id: int, title_id: int) -> UserTitle | None:
         stmt = select(self.model).where(
             self.model.user_id == user_id,
             self.model.title_id == title_id,

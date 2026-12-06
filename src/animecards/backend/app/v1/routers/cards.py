@@ -9,6 +9,7 @@ router = APIRouter()
 
 PAGE_SIZE = 30
 
+
 def _asset_url(request: Request, *parts: str) -> str:
     base = str(request.base_url).rstrip("/")
     path = "/".join(quote(str(p), safe="") for p in parts)
@@ -37,30 +38,37 @@ async def _(
 ):
     card_service = CardService(request.app.state.sessionmaker)
     cards = await card_service.search_cards(
-        name=name, verse_id=verse_id, rarity_id=rarity_id,
-        offset=offset, limit=limit,
+        name=name,
+        verse_id=verse_id,
+        rarity_id=rarity_id,
+        offset=offset,
+        limit=limit,
     )
     result: list[CardSchema] = []
     for card in cards:
-        result.append(CardSchema(
-            id=card.id,
-            name=card.name,
-            value=card.price(False),
-            shiny=False,
-            icon=_icon_url(request, card.verse.name, card.icon),
-            verse=card.verse,
-            rarity=card.rarity,
-        ))
+        result.append(
+            CardSchema(
+                id=card.id,
+                name=card.name,
+                value=card.price(False),
+                shiny=False,
+                icon=_icon_url(request, card.verse.name, card.icon),
+                verse=card.verse,
+                rarity=card.rarity,
+            )
+        )
 
         if card.has_shiny:
-            result.append(CardSchema(
-            id=int(card.id)+.5,
-            name=card.name,
-            value=card.price(True),
-            shiny=True,
-            icon=_icon_url(request, card.verse.name, card.shiny_icon),
-            verse=card.verse,
-            rarity=card.rarity,
-        ))
+            result.append(
+                CardSchema(
+                    id=int(card.id) + 0.5,
+                    name=card.name,
+                    value=card.price(True),
+                    shiny=True,
+                    icon=_icon_url(request, card.verse.name, card.shiny_icon),
+                    verse=card.verse,
+                    rarity=card.rarity,
+                )
+            )
 
     return result

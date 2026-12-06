@@ -1,8 +1,7 @@
-
 from pydantic import BaseModel, ConfigDict
 
-from .verse import VerseSchema
 from .rarity import RaritySchema
+from .verse import VerseSchema
 
 
 class CardSchema(BaseModel):

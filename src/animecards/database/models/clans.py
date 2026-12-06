@@ -27,15 +27,13 @@ class ClanMember(Base):
         Integer, ForeignKey("clans.id", ondelete="CASCADE"), primary_key=True
     )
 
-    joined_at: Mapped[datetime] = mapped_column(
-        DateTime(timezone=True), nullable=False
-    )
+    joined_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), nullable=False)
     is_leader: Mapped[bool] = mapped_column(Boolean, default=False)
     contribution: Mapped[int] = mapped_column(Integer, default=0)
     season_contribution: Mapped[int] = mapped_column(Integer, default=0)
 
-    user: Mapped["User"] = relationship("User", back_populates="clan_member")
-    clan: Mapped["Clan"] = relationship(
+    user: Mapped[User] = relationship("User", back_populates="clan_member")
+    clan: Mapped[Clan] = relationship(
         "Clan", back_populates="members", lazy="selectin"
     )
 
@@ -53,13 +51,11 @@ class ClanInvitation(Base):
     sender_id: Mapped[int] = mapped_column(BigInteger, ForeignKey("users.id"))
     receiver_id: Mapped[int] = mapped_column(BigInteger, ForeignKey("users.id"))
 
-    sent_at: Mapped[datetime] = mapped_column(
-        DateTime(timezone=True), nullable=False
-    )
+    sent_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), nullable=False)
 
-    clan: Mapped["Clan"] = relationship("Clan", back_populates="invitations")
-    sender: Mapped["User"] = relationship("User", foreign_keys=[sender_id])
-    receiver: Mapped["User"] = relationship("User", foreign_keys=[receiver_id])
+    clan: Mapped[Clan] = relationship("Clan", back_populates="invitations")
+    sender: Mapped[User] = relationship("User", foreign_keys=[sender_id])
+    receiver: Mapped[User] = relationship("User", foreign_keys=[receiver_id])
 
 
 class Clan(Base):
@@ -79,14 +75,14 @@ class Clan(Base):
 
     leader_id: Mapped[int] = mapped_column(BigInteger, ForeignKey("users.id"))
 
-    leader: Mapped["User"] = relationship("User", foreign_keys=[leader_id])
-    members: Mapped[list["ClanMember"]] = relationship(
+    leader: Mapped[User] = relationship("User", foreign_keys=[leader_id])
+    members: Mapped[list[ClanMember]] = relationship(
         "ClanMember",
         back_populates="clan",
         lazy="selectin",
         cascade="all, delete-orphan",
     )
-    invitations: Mapped[list["ClanInvitation"]] = relationship(
+    invitations: Mapped[list[ClanInvitation]] = relationship(
         "ClanInvitation", back_populates="clan", cascade="all, delete-orphan"
     )
 

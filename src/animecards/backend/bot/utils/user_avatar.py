@@ -1,4 +1,3 @@
-
 from pathlib import Path
 
 from aiogram import Bot
@@ -10,9 +9,7 @@ async def download_avatar(bot: Bot, user_id: int, tmpdir: Path) -> str:
     fallback = str(ASSETS_DIR / "no_photo.jpg")
 
     try:
-        photos = await bot.get_user_profile_photos(
-            user_id, limit=1
-        )
+        photos = await bot.get_user_profile_photos(user_id, limit=1)
     except Exception:
         return fallback
 

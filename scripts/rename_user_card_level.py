@@ -6,7 +6,6 @@ from __future__ import annotations
 import argparse
 import asyncio
 import os
-import sys
 
 from sqlalchemy import inspect, text
 from sqlalchemy.engine import make_url
@@ -34,25 +33,18 @@ async def rename_user_card_level(database_url: str) -> bool:
             columns = await connection.run_sync(
                 lambda sync_connection: {
                     column["name"]
-                    for column in inspect(sync_connection).get_columns(
-                        "user_cards"
-                    )
+                    for column in inspect(sync_connection).get_columns("user_cards")
                 }
             )
             has_old_name = "level" in columns
             has_new_name = "quantity" in columns
             if has_old_name and has_new_name:
-                raise ValueError(
-                    "Both user_cards.level and user_cards.quantity exist"
-                )
+                raise ValueError("Both user_cards.level and user_cards.quantity exist")
             if not has_old_name:
                 return False
 
             await connection.execute(
-                text(
-                    'ALTER TABLE "user_cards" '
-                    'RENAME COLUMN "level" TO "quantity"'
-                )
+                text('ALTER TABLE "user_cards" RENAME COLUMN "level" TO "quantity"')
             )
             return True
     finally:
@@ -66,9 +58,7 @@ async def _run(args: argparse.Namespace) -> None:
         or os.environ.get("DB_URL")
     )
     if not database_url:
-        raise ValueError(
-            "Set MIGRATION_DATABASE_URL or DB_URL, or pass --database-url"
-        )
+        raise ValueError("Set MIGRATION_DATABASE_URL or DB_URL, or pass --database-url")
 
     renamed = await rename_user_card_level(database_url)
     if renamed:

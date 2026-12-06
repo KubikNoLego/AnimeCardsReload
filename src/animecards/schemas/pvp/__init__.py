@@ -1,9 +1,4 @@
-from .snapshot import PvPCardSnapshot, PvPDeckSnapshot
 from .result import PvPResult, PvPRoundResult
+from .snapshot import PvPCardSnapshot, PvPDeckSnapshot
 
-__all__ = [
-    "PvPCardSnapshot",
-    "PvPResult",
-    "PvPRoundResult",
-    "PvPDeckSnapshot"
-]
+__all__ = ["PvPCardSnapshot", "PvPDeckSnapshot", "PvPResult", "PvPRoundResult"]

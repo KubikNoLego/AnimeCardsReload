@@ -1,71 +1,69 @@
 from datetime import datetime
-from typing import TYPE_CHECKING, Optional
+from typing import TYPE_CHECKING
 
 from sqlalchemy import ForeignKey, UniqueConstraint, func
 from sqlalchemy.orm import Mapped, mapped_column, relationship
 
-from .base import Base
-from .types import PydanticType
 from animecards.schemas.pvp import PvPCardSnapshot, PvPDeckSnapshot
 
+from .base import Base
+from .types import PydanticType
+
 if TYPE_CHECKING:
-    from .cards import UserCard, Rarity
+    from .cards import Rarity, UserCard
     from .users import User
 
 
 class PvPDeck(Base):
-
     __tablename__ = "pvp_decks"
 
     id: Mapped[int] = mapped_column(primary_key=True)
 
-    user_id: Mapped[int] = mapped_column(ForeignKey("users.id", ondelete="CASCADE"), nullable=False)
-    usercard_id: Mapped[int | None] = mapped_column(ForeignKey("user_cards.id", ondelete="SET NULL"), nullable=True)
+    user_id: Mapped[int] = mapped_column(
+        ForeignKey("users.id", ondelete="CASCADE"), nullable=False
+    )
+    usercard_id: Mapped[int | None] = mapped_column(
+        ForeignKey("user_cards.id", ondelete="SET NULL"), nullable=True
+    )
     rarity_id: Mapped[int] = mapped_column(ForeignKey("rarities.id"), nullable=False)
 
-    user: Mapped["User"] = relationship("User", back_populates="deck")
-    usercard: Mapped[Optional["UserCard"]] = relationship("UserCard", back_populates="deck", lazy="selectin")
-    rarity: Mapped["Rarity"] = relationship("Rarity", back_populates="deck")
+    user: Mapped[User] = relationship("User", back_populates="deck")
+    usercard: Mapped[UserCard | None] = relationship(
+        "UserCard", back_populates="deck", lazy="selectin"
+    )
+    rarity: Mapped[Rarity] = relationship("Rarity", back_populates="deck")
 
     __table_args__ = (
         UniqueConstraint("user_id", "rarity_id"),
         UniqueConstraint("usercard_id"),
     )
 
-class PvPMatchQueue(Base):
 
+class PvPMatchQueue(Base):
     __tablename__ = "pvp_queue"
 
     id: Mapped[int] = mapped_column(primary_key=True)
 
-    season_id: Mapped[int] = mapped_column(
-        ForeignKey("seasons.id"),
-        nullable=False
-    )
+    season_id: Mapped[int] = mapped_column(ForeignKey("seasons.id"), nullable=False)
 
-    player1_id: Mapped[int] = mapped_column(
-        ForeignKey("users.id"),
-        nullable=False
-    )
+    player1_id: Mapped[int] = mapped_column(ForeignKey("users.id"), nullable=False)
 
     player1_value: Mapped[int] = mapped_column(nullable=False)
-    player1_deck: Mapped["PvPDeckSnapshot"] = mapped_column(
-        PydanticType(PvPDeckSnapshot),
-        nullable=False
+    player1_deck: Mapped[PvPDeckSnapshot] = mapped_column(
+        PydanticType(PvPDeckSnapshot), nullable=False
     )
 
     player2_id: Mapped[int | None] = mapped_column(
-        ForeignKey("users.id"),
-        nullable=True
+        ForeignKey("users.id"), nullable=True
     )
 
     player2_value: Mapped[int | None] = mapped_column(nullable=True)
     player2_deck: Mapped[PvPDeckSnapshot | None] = mapped_column(
-        PydanticType(PvPDeckSnapshot),
-        nullable=True
+        PydanticType(PvPDeckSnapshot), nullable=True
     )
 
-class PvpMatch(Base): 
+
+class PvpMatch(Base):
     __tablename__ = "pvp_matches"
 
     id: Mapped[int] = mapped_column(primary_key=True)
@@ -109,10 +107,11 @@ class PvpMatch(Base):
         nullable=True,
     )
 
-    rounds: Mapped[list["PvpMatchRound"]] = relationship(
+    rounds: Mapped[list[PvpMatchRound]] = relationship(
         back_populates="match",
         cascade="all, delete-orphan",
     )
+
 
 class PvpMatchRound(Base):
     __tablename__ = "pvp_match_rounds"
@@ -139,8 +138,6 @@ class PvpMatchRound(Base):
         nullable=False,
     )
 
-    match: Mapped["PvpMatch"] = relationship(back_populates="rounds")
+    match: Mapped[PvpMatch] = relationship(back_populates="rounds")
 
-    __table_args__ = (
-        UniqueConstraint("match_id", "rarity_id"),
-    )
+    __table_args__ = (UniqueConstraint("match_id", "rarity_id"),)

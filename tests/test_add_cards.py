@@ -5,12 +5,11 @@ import pytest
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "scripts"))
 
+from add_cards import CardDraft, _scan_card_folder, add_cards
 from sqlalchemy import select
 from sqlalchemy.ext.asyncio import async_sessionmaker, create_async_engine
 
 from animecards.database.models import Card, Rarity, Verse
-from add_cards import CardDraft, _scan_card_folder
-from add_cards import add_cards
 
 
 def test_scan_card_folder_pairs_shiny_icons_and_parses_legacy_rarity(

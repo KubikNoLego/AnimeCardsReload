@@ -1,9 +1,8 @@
-from datetime import datetime, timezone
+from datetime import UTC, datetime
 
 from sqlalchemy import select, update
 
 from ..models import Clan, ClanInvitation, ClanMember
-
 from .base import Repository
 
 
@@ -25,7 +24,7 @@ class ClanRepository(Repository):
             name=name,
             description=description,
             leader_id=leader_id,
-            created_at=datetime.now(timezone.utc),
+            created_at=datetime.now(UTC),
         )
         self.session.add(clan)
         await self.session.flush()
@@ -78,9 +77,7 @@ class ClanRepository(Repository):
 class ClanMemberRepository(Repository):
     model = ClanMember
 
-    async def find_member(
-        self, user_id: int, clan_id: int
-    ) -> ClanMember | None:
+    async def find_member(self, user_id: int, clan_id: int) -> ClanMember | None:
         stmt = select(self.model).where(
             self.model.user_id == user_id,
             self.model.clan_id == clan_id,
@@ -101,7 +98,7 @@ class ClanMemberRepository(Repository):
         member = self.model(
             user_id=user_id,
             clan_id=clan_id,
-            joined_at=datetime.now(timezone.utc),
+            joined_at=datetime.now(UTC),
             is_leader=is_leader,
         )
         self.session.add(member)
@@ -168,7 +165,7 @@ class ClanInvitationRepository(Repository):
             clan_id=clan_id,
             sender_id=sender_id,
             receiver_id=receiver_id,
-            sent_at=datetime.now(timezone.utc),
+            sent_at=datetime.now(UTC),
         )
         self.session.add(invitation)
         await self.session.flush()

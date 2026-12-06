@@ -1,17 +1,16 @@
-
-from typing import Sequence
+from collections.abc import Sequence
 
 from sqlalchemy import func, select
 from sqlalchemy.orm import selectinload
 
-from .base import Repository
-
+from ..models.cards import UserCard
 from ..models.pvp import (
     PvPDeck,
-    PvPMatchQueue,
     PvpMatch,
+    PvPMatchQueue,
     PvpMatchRound,
 )
+from .base import Repository
 
 
 class PvPDeckRepository(Repository):
@@ -43,16 +42,17 @@ class PvPDeckRepository(Repository):
         usercard_id: int,
     ) -> PvPDeck | None:
         return await self.session.scalar(
-            select(self.model).where(
-                self.model.usercard_id == usercard_id
-            )
+            select(self.model).where(self.model.usercard_id == usercard_id)
         )
 
     async def get_user_deck(self, user_id: int) -> list[PvPDeck]:
         result = await self.session.scalars(
             select(self.model)
             .where(self.model.user_id == user_id)
-            .options(selectinload(self.model.usercard))
+            .options(
+                selectinload(self.model.usercard).selectinload(UserCard.card),
+                selectinload(self.model.rarity),
+            )
         )
         return list(result.all())
 
@@ -140,9 +140,7 @@ class PvPMatchQueueRepository(Repository):
                     player_value + difference,
                 ),
             )
-            .order_by(
-                func.abs(self.model.player1_value - player_value)
-            )
+            .order_by(func.abs(self.model.player1_value - player_value))
             .limit(1)
             .with_for_update(skip_locked=True)
         )
@@ -218,8 +216,7 @@ class PvpMatchRepository(Repository):
         result = await self.session.scalars(
             select(self.model)
             .where(
-                (self.model.player1_id == user_id)
-                | (self.model.player2_id == user_id)
+                (self.model.player1_id == user_id) | (self.model.player2_id == user_id)
             )
             .order_by(self.model.created_at.desc())
             .limit(limit)

@@ -16,7 +16,7 @@ from sqlalchemy.ext.asyncio import create_async_engine
 ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT / "src"))
 
-from animecards.database.models import Card, Rarity, Title  # noqa: E402
+from animecards.database.models import Card, Rarity, Title
 
 RARITY_RENAMES = {
     1: ("Обычный", "C"),
@@ -44,10 +44,10 @@ async def rename_rarities(database_url: str) -> None:
     try:
         async with engine.begin() as connection:
             rarities = (
-                await connection.execute(
-                    select(Rarity.__table__).order_by(Rarity.id)
-                )
-            ).mappings().all()
+                (await connection.execute(select(Rarity.__table__).order_by(Rarity.id)))
+                .mappings()
+                .all()
+            )
             by_id = {rarity["id"]: rarity for rarity in rarities}
             unexpected = set(by_id) - set(RARITY_RENAMES)
             missing = set(RARITY_RENAMES) - set(by_id)
@@ -63,8 +63,7 @@ async def rename_rarities(database_url: str) -> None:
                 rarity = by_id[rarity_id]
                 if rarity["name"] not in {legacy_name, target_name}:
                     raise ValueError(
-                        f"Unexpected rarity name for ID {rarity_id}: "
-                        f"{rarity['name']!r}"
+                        f"Unexpected rarity name for ID {rarity_id}: {rarity['name']!r}"
                     )
 
             if MERGED_RARITY_ID in by_id:
@@ -119,9 +118,7 @@ async def _run(args: argparse.Namespace) -> None:
         or os.environ.get("DB_URL")
     )
     if not database_url:
-        raise ValueError(
-            "Set MIGRATION_DATABASE_URL or DB_URL, or pass --database-url"
-        )
+        raise ValueError("Set MIGRATION_DATABASE_URL or DB_URL, or pass --database-url")
     await rename_rarities(database_url)
     print("Rarities renamed to C/B/S/SR/SSR; rarity 6 merged into SSR.")
 

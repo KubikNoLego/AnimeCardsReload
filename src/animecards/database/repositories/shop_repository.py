@@ -4,10 +4,10 @@ from datetime import date
 from sqlalchemy import select
 
 from ..models import DailyShopPurchase
-
 from .base import Repository
 
 logger = logging.getLogger(__name__)
+
 
 class DailyShopRepository(Repository):
     model = DailyShopPurchase
@@ -20,10 +20,10 @@ class DailyShopRepository(Repository):
             self.model.shop_date == shop_date,
         )
 
-    async def has_purchase(
-        self, user_id: int, item_id: int, shop_date: date
-    ) -> bool:
-        logger.debug("Проверка купли: user=%s item=%s date=%s", user_id, item_id, shop_date)
+    async def has_purchase(self, user_id: int, item_id: int, shop_date: date) -> bool:
+        logger.debug(
+            "Проверка купли: user=%s item=%s date=%s", user_id, item_id, shop_date
+        )
         stmt = select(self.model.id).where(
             self.model.user_id == user_id,
             self.model.item_id == item_id,
@@ -48,5 +48,10 @@ class DailyShopRepository(Repository):
         )
         self.session.add(entry)
         await self.session.flush()
-        logger.info("Произведена покупка в магазине: user=%s item=%s date=%s", user_id, item_id, shop_date)
+        logger.info(
+            "Произведена покупка в магазине: user=%s item=%s date=%s",
+            user_id,
+            item_id,
+            shop_date,
+        )
         return entry

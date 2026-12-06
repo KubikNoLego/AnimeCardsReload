@@ -25,14 +25,10 @@ def daily_shop_kb(items: list[tuple[Item, bool]]):
         if not purchased:
             builder.button(
                 text=f"🛒 {name} — {item.price} ¥",
-                callback_data=DailyShopBuy(item_id = item.id)
+                callback_data=DailyShopBuy(item_id=item.id),
             )
         else:
-            builder.button(
-                text=f"✅ {name}",
-                callback_data="pass"
-            )
-
+            builder.button(text=f"✅ {name}", callback_data="pass")
 
     builder.attach(InlineKeyboardBuilder.from_markup(back("shop_menu")))
     builder.adjust(1)

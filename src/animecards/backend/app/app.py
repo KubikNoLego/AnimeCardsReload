@@ -1,8 +1,8 @@
 """FastAPI-приложение AnimeCards API."""
 
 import logging
+from collections.abc import AsyncGenerator
 from contextlib import asynccontextmanager
-from typing import AsyncGenerator
 
 import uvicorn
 from fastapi import FastAPI
@@ -20,6 +20,7 @@ logger = logging.getLogger(__name__)
 engine: AsyncEngine | None = None
 sessionmaker: async_sessionmaker[AsyncSession] | None = None
 
+
 def _get_origins() -> list[str]:
     raw = (config.api_cors_origins or "").strip()
     if not raw:
@@ -30,6 +31,7 @@ def _get_origins() -> list[str]:
 origins = _get_origins()
 # "*" нельзя комбинировать с allow_credentials=True — браузер заблокирует.
 _allow_credentials = "*" not in origins
+
 
 @asynccontextmanager
 async def lifespan(app: FastAPI) -> AsyncGenerator[None]:
@@ -43,13 +45,14 @@ async def lifespan(app: FastAPI) -> AsyncGenerator[None]:
     await engine.dispose()
     logger.info("API остановлен")
 
+
 app = FastAPI(lifespan=lifespan, description="AnimeCards API")
 app.add_middleware(
     CORSMiddleware,
     allow_origins=origins,
     allow_credentials=_allow_credentials,
     allow_methods=["*"],
-    allow_headers=["*"]
+    allow_headers=["*"],
 )
 if ASSETS_DIR.is_dir():
     app.mount("/assets", StaticFiles(directory=ASSETS_DIR), name="assets")
@@ -58,14 +61,13 @@ else:
 app.include_router(v1)
 
 
-
 def main() -> None:
     uvicorn.run(
         "animecards.backend.app.app:app",
         host=config.api_host,
         port=config.api_port,
         log_level="info",
-        reload=True
+        reload=True,
     )
 
 

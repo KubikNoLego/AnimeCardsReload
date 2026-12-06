@@ -1,4 +1,5 @@
 import logging
+
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from animecards.backend.services.abstract import Service
@@ -57,14 +58,10 @@ class TitleService(Service):
         session: AsyncSession | None = None,
     ) -> Title:
         if session is not None:
-            return await self._create_title(
-                session, title, buffs, rarity_id, droppable
-            )
+            return await self._create_title(session, title, buffs, rarity_id, droppable)
 
         async with self.session() as session:
-            return await self._create_title(
-                session, title, buffs, rarity_id, droppable
-            )
+            return await self._create_title(session, title, buffs, rarity_id, droppable)
 
     async def _create_title(
         self,
@@ -97,9 +94,7 @@ class TitleService(Service):
         self, session: AsyncSession, title_id: int, droppable: bool
     ) -> bool:
         current = await TitleRepository(session).set_droppable(title_id, droppable)
-        logger.info(
-            "Титул id=%s droppable=%s", title_id, droppable
-        )
+        logger.info("Титул id=%s droppable=%s", title_id, droppable)
         return current
 
     async def get_user_titles(
@@ -128,9 +123,10 @@ class TitleService(Service):
     async def _has_title(
         self, session: AsyncSession, user_id: int, title_id: int
     ) -> bool:
-        return await UserTitleRepository(session).find_user_title(
-            user_id, title_id
-        ) is not None
+        return (
+            await UserTitleRepository(session).find_user_title(user_id, title_id)
+            is not None
+        )
 
     async def grant_title(
         self,
@@ -149,7 +145,5 @@ class TitleService(Service):
         self, session: AsyncSession, user_id: int, title_id: int
     ) -> UserTitle:
         granted = await UserTitleRepository(session).grant_title(user_id, title_id)
-        logger.info(
-            "Выдан титул: user=%s title_id=%s", user_id, title_id
-        )
+        logger.info("Выдан титул: user=%s title_id=%s", user_id, title_id)
         return granted

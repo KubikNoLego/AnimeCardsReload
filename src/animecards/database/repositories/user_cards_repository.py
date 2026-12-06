@@ -1,13 +1,13 @@
 import logging
-from datetime import datetime, timezone
+from datetime import UTC, datetime
 
 from sqlalchemy import func, select
 
 from ..models import UserCard
-
 from .base import Repository
 
 logger = logging.getLogger(__name__)
+
 
 class UserCardsRepository(Repository):
     model = UserCard
@@ -45,18 +45,25 @@ class UserCardsRepository(Repository):
             user_id=user_id,
             card_id=card_id,
             shiny=shiny,
-            obtained_at=datetime.now(timezone.utc),
+            obtained_at=datetime.now(UTC),
         )
         self.session.add(entry)
         await self.session.flush()
-        logger.info("Карта получена пользователем: user=%s card=%s shiny=%s", user_id, card_id, shiny)
+        logger.info(
+            "Карта получена пользователем: user=%s card=%s shiny=%s",
+            user_id,
+            card_id,
+            shiny,
+        )
         return entry
 
     async def remove_card(self, entry_id: int) -> None:
         entry = await self.find_by_id(entry_id)
 
         if entry is None:
-            logger.warning("Удаление карты из инвентаря: запись не найдена id=%s", entry_id)
+            logger.warning(
+                "Удаление карты из инвентаря: запись не найдена id=%s", entry_id
+            )
             raise LookupError(f"Запись инвентаря с id={entry_id} не найдена")
 
         await self.session.delete(entry)

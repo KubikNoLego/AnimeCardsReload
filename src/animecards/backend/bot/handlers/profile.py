@@ -1,36 +1,37 @@
+import logging
 from pathlib import Path
 from tempfile import TemporaryDirectory
 
 import httpx
-
 from aiogram import F, Router
 from aiogram.filters import Command
 from aiogram.types import BufferedInputFile, CallbackQuery, Message
 
 from animecards.backend.bot.filters.private import Private
 from animecards.backend.bot.keyboards.profile import profile_kb
+from animecards.backend.bot.messages import referral
 from animecards.backend.bot.messages.profile import BUFFS
 from animecards.backend.bot.services import ProfileImageService
-from animecards.backend.bot.messages import referral
 from animecards.backend.bot.services.referral import ReferralImageService
 from animecards.backend.bot.settings import Settings
 from animecards.backend.bot.utils.user_avatar import download_avatar
 from animecards.backend.services.buffsservice import BuffsService
 from animecards.backend.services.referralservice import ReferralService
 
-import logging
-
 logger = logging.getLogger(__name__)
 
 
 router = Router()
 
-async def _send_profile_message(message: Message, user_id: int,
-                                profile_service: ProfileImageService,
-                                with_keyboard: bool = False):
-     with TemporaryDirectory(prefix="animecards_avatar_") as tmpdir:
-        avatar_path = await download_avatar(message.bot, user_id,
-                                        Path(tmpdir))
+
+async def _send_profile_message(
+    message: Message,
+    user_id: int,
+    profile_service: ProfileImageService,
+    with_keyboard: bool = False,
+):
+    with TemporaryDirectory(prefix="animecards_avatar_") as tmpdir:
+        avatar_path = await download_avatar(message.bot, user_id, Path(tmpdir))
 
         image, caption = await profile_service.get_profile_card(
             user_id,
@@ -41,15 +42,21 @@ async def _send_profile_message(message: Message, user_id: int,
             await message.answer_photo(
                 photo=BufferedInputFile(image, filename="profile.png"),
                 caption=caption,
-                reply_markup=reply_markup
+                reply_markup=reply_markup,
             )
             return
 
-        await message.answer(caption, disable_web_page_preview=True, reply_markup=reply_markup)
+        await message.answer(
+            caption, disable_web_page_preview=True, reply_markup=reply_markup
+        )
+
 
 @router.message(F.text == "👤 Профиль", Private())
 async def _(message: Message, profile_image_service: ProfileImageService):
-    await _send_profile_message(message, message.from_user.id, profile_image_service, with_keyboard=True)
+    await _send_profile_message(
+        message, message.from_user.id, profile_image_service, with_keyboard=True
+    )
+
 
 @router.message(Command("profile"))
 async def _(message: Message, profile_image_service: ProfileImageService):
@@ -67,16 +74,19 @@ async def _(message: Message, profile_image_service: ProfileImageService):
     except LookupError:
         ...
 
+
 @router.callback_query(F.data == "buffs")
 async def _(callback: CallbackQuery, buff_service: BuffsService):
     buffs = await buff_service.get_buffs(callback.from_user.id)
     await callback.message.answer(BUFFS.format(buffs=buffs))
     await callback.answer()
 
+
 @router.message(Command("buffs"))
 async def _(message: Message, buff_service: BuffsService):
     buffs = await buff_service.get_buffs(message.from_user.id)
     await message.answer(BUFFS.format(buffs=buffs))
+
 
 @router.callback_query(F.data == "referrals")
 async def _(
@@ -95,7 +105,7 @@ async def _(
                 user_id=user.id,
                 username=user.username or user.full_name,
                 referral_link=referral_link,
-                avatar=avatar
+                avatar=avatar,
             )
         except httpx.HTTPError:
             logger.error(

@@ -7,19 +7,20 @@ from sqlalchemy import (
     BigInteger,
     Boolean,
     DateTime,
-    Enum as SQLEnum,
     ForeignKey,
     Integer,
     String,
     UniqueConstraint,
     func,
 )
+from sqlalchemy import (
+    Enum as SQLEnum,
+)
 from sqlalchemy.orm import Mapped, mapped_column, relationship
 
-
 from .base import Base
-from .types.enums import CardType
 from .paths import CARDS_DIR
+from .types.enums import CardType
 
 if TYPE_CHECKING:
     from .pvp import PvPDeck
@@ -49,15 +50,13 @@ class Card(Base):
     shiny_icon: Mapped[str | None]
     droppable: Mapped[bool]
 
-    verse: Mapped["Verse"] = relationship(
+    verse: Mapped[Verse] = relationship(
         "Verse", back_populates="cards", lazy="selectin"
     )
-    rarity: Mapped["Rarity"] = relationship(
+    rarity: Mapped[Rarity] = relationship(
         "Rarity", back_populates="cards", lazy="selectin"
     )
-    owners: Mapped[list["UserCard"]] = relationship(
-        "UserCard", back_populates="card"
-    )
+    owners: Mapped[list[UserCard]] = relationship("UserCard", back_populates="card")
 
     @property
     def has_shiny(self) -> bool:
@@ -76,6 +75,7 @@ class Card(Base):
 
         return str(CARDS_DIR / self.verse.name / icon)
 
+
 class Rarity(Base):
     """Редкость карты."""
 
@@ -88,9 +88,9 @@ class Rarity(Base):
     luck_multiplier: Mapped[float] = mapped_column(default=1.0)
     value: Mapped[int] = mapped_column(Integer, default=0, nullable=False)
 
-    cards: Mapped[list["Card"]] = relationship("Card", back_populates="rarity")
-    deck: Mapped[list["PvPDeck"]] = relationship("PvPDeck", back_populates="rarity")
-    titles: Mapped[list["Title"]] = relationship("Title", back_populates="rarity")
+    cards: Mapped[list[Card]] = relationship("Card", back_populates="rarity")
+    deck: Mapped[list[PvPDeck]] = relationship("PvPDeck", back_populates="rarity")
+    titles: Mapped[list[Title]] = relationship("Title", back_populates="rarity")
 
 
 class Verse(Base):
@@ -103,7 +103,7 @@ class Verse(Base):
     name: Mapped[str] = mapped_column(String(150), unique=True, nullable=False)
     daily: Mapped[bool] = mapped_column(Boolean, default=False)
 
-    cards: Mapped[list["Card"]] = relationship("Card", back_populates="verse")
+    cards: Mapped[list[Card]] = relationship("Card", back_populates="verse")
 
     @property
     def pretty_name(self) -> str:
@@ -130,11 +130,11 @@ class UserCard(Base):
         DateTime(timezone=True), default=func.now(), nullable=False
     )
 
-    user: Mapped["User"] = relationship("User", back_populates="inventory")
-    card: Mapped["Card"] = relationship(
+    user: Mapped[User] = relationship("User", back_populates="inventory")
+    card: Mapped[Card] = relationship(
         "Card", back_populates="owners", lazy="selectin"
     )
-    deck: Mapped["PvPDeck"] = relationship("PvPDeck", back_populates="usercard")
+    deck: Mapped[PvPDeck] = relationship("PvPDeck", back_populates="usercard")
 
     __table_args__ = (
         UniqueConstraint(

@@ -17,9 +17,7 @@ async def test_shop_purchase_charges_balance_and_is_limited_per_utc_day(
 
         sessionmaker = async_sessionmaker(engine, expire_on_commit=False)
         async with sessionmaker.begin() as session:
-            session.add(
-                User(id=1, name="Player", balance=100)
-            )
+            session.add(User(id=1, name="Player", balance=100))
             session.add(
                 Item(
                     id=1,
@@ -58,9 +56,7 @@ async def test_shop_purchase_charges_balance_and_is_limited_per_utc_day(
 async def test_shop_purchase_rejects_price_not_matching_catalog_price(
     tmp_path,
 ) -> None:
-    engine = create_async_engine(
-        f"sqlite+aiosqlite:///{tmp_path / 'shop_price.db'}"
-    )
+    engine = create_async_engine(f"sqlite+aiosqlite:///{tmp_path / 'shop_price.db'}")
     try:
         async with engine.begin() as connection:
             await connection.run_sync(Base.metadata.create_all)
@@ -79,9 +75,7 @@ async def test_shop_purchase_rejects_price_not_matching_catalog_price(
             )
 
         with pytest.raises(ValueError, match="Цена предмета изменилась"):
-            await ShopService(sessionmaker).add_item(
-                "ticket", user_id=1, price=1
-            )
+            await ShopService(sessionmaker).add_item("ticket", user_id=1, price=1)
 
         async with sessionmaker() as session:
             user = await session.get(User, 1)

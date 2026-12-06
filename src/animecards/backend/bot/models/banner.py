@@ -5,8 +5,6 @@ from pathlib import Path
 
 from pydantic import BaseModel, Field
 
-from animecards.database.models.paths import ASSETS_DIR
-
 
 class Card(BaseModel):
     """Одна полученная карта: плитка с изображением и счётчиком дублей."""
@@ -14,7 +12,8 @@ class Card(BaseModel):
     image: Path = Field(description="Путь к файлу изображения карты")
     name: str = Field(description="Имя персонажа, попадает в alt изображения")
     amount: int = Field(
-        default=1, ge=1, description="Дубли карты, xN показывается при amount > 1")
+        default=1, ge=1, description="Дубли карты, xN показывается при amount > 1"
+    )
     shiny: bool = Field(default=False, description="Шайни-обрамление карточки")
 
 
@@ -41,7 +40,9 @@ class Pity(BaseModel):
 
     name: str = Field(description="Подпись, например SSR")
     current: int = Field(default=0, ge=0, description="Текущий прогресс до гаранта")
-    maximum: int = Field(default=1, ge=1, description="Порог гаранта из config.game.pity")
+    maximum: int = Field(
+        default=1, ge=1, description="Порог гаранта из config.game.pity"
+    )
 
 
 class OpenCardClientRequest(BaseModel):

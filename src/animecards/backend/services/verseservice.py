@@ -5,12 +5,10 @@ from animecards.database.repositories.verse_repository import VerseRepository
 
 from .abstract import Service
 
-
 logger = logging.getLogger(__name__)
 
 
 class VerseService(Service):
-
     async def get_verses(self) -> list[Verse]:
         """Возвращает list всех вселенных"""
         logger.debug("Получение всех вселенных")

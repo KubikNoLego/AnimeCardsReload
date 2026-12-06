@@ -1,10 +1,9 @@
-
 import asyncio
 import logging
 import math
 import time
 from collections import defaultdict
-from typing import Callable
+from collections.abc import Callable
 
 from aiogram import BaseMiddleware
 from aiogram.types import CallbackQuery, Message, TelegramObject
@@ -15,7 +14,6 @@ logger = logging.getLogger(__name__)
 
 
 class ThrottlingMiddleware(BaseMiddleware):
-
     def __init__(
         self,
         delay: float = 5.0,
@@ -42,8 +40,7 @@ class ThrottlingMiddleware(BaseMiddleware):
             callback_data = event.data or ""
 
             if not any(
-                callback_data.startswith(prefix)
-                for prefix in self.callback_prefixes
+                callback_data.startswith(prefix) for prefix in self.callback_prefixes
             ):
                 return await handler(event, data)
 
@@ -71,9 +68,7 @@ class ThrottlingMiddleware(BaseMiddleware):
             )
 
             if isinstance(event, CallbackQuery):
-                await event.answer(
-                    "Не так быстро! Попробуйте позже."
-                )
+                await event.answer("Не так быстро! Попробуйте позже.")
 
             elif key not in self.notification_lock:
                 self.notification_lock.add(key)

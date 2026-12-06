@@ -4,10 +4,10 @@ from sqlalchemy import select
 from sqlalchemy.orm import selectinload
 
 from ..models import Card
-
 from .base import Repository
 
 logger = logging.getLogger(__name__)
+
 
 class CardRepository(Repository):
     model = Card

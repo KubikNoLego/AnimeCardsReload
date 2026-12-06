@@ -26,7 +26,7 @@ class Season(Base):
     started_at: Mapped[date] = mapped_column(Date, index=True)
     ended_at: Mapped[date] = mapped_column(Date, index=True)
 
-    banner: Mapped["Banner"] = relationship("Banner")
+    banner: Mapped[Banner] = relationship("Banner")
 
     @property
     def active(self) -> bool:

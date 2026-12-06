@@ -1,4 +1,4 @@
-from datetime import datetime, timezone
+from datetime import UTC, datetime
 
 
 def next_open(next_open: datetime | None) -> str:
@@ -6,11 +6,11 @@ def next_open(next_open: datetime | None) -> str:
         return "✅"
 
     if next_open.tzinfo is None:
-        next_open = next_open.replace(tzinfo=timezone.utc)
+        next_open = next_open.replace(tzinfo=UTC)
     else:
-        next_open = next_open.astimezone(timezone.utc)
+        next_open = next_open.astimezone(UTC)
 
-    now = datetime.now(timezone.utc)
+    now = datetime.now(UTC)
     if next_open <= now:
         return "✅"
     delta = next_open - now

@@ -11,15 +11,15 @@ from dataclasses import dataclass
 from pathlib import Path
 
 from sqlalchemy import select
-from sqlalchemy.exc import SQLAlchemyError
 from sqlalchemy.engine import make_url
+from sqlalchemy.exc import SQLAlchemyError
 from sqlalchemy.ext.asyncio import async_sessionmaker, create_async_engine
 
 ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT / "src"))
 
-from animecards.database.models import Card, Rarity, Verse  # noqa: E402
-from animecards.database.models.paths import CARDS_DIR  # noqa: E402
+from animecards.database.models import Card, Rarity, Verse
+from animecards.database.models.paths import CARDS_DIR
 
 ENV_FILES = (
     ROOT / "src" / "animecards" / ".env",
@@ -171,13 +171,10 @@ async def add_cards(
             missing_rarities = rarity_codes - rarity_by_code.keys()
             if missing_rarities:
                 raise ValueError(
-                    "В базе не найдены редкости: "
-                    + ", ".join(sorted(missing_rarities))
+                    "В базе не найдены редкости: " + ", ".join(sorted(missing_rarities))
                 )
 
-            verse = await session.scalar(
-                select(Verse).where(Verse.name == verse_name)
-            )
+            verse = await session.scalar(select(Verse).where(Verse.name == verse_name))
             verse_created = verse is None
             if verse is None:
                 verse = Verse(name=verse_name)
@@ -186,9 +183,7 @@ async def add_cards(
 
             existing_cards = list(
                 (
-                    await session.scalars(
-                        select(Card).where(Card.verse_id == verse.id)
-                    )
+                    await session.scalars(select(Card).where(Card.verse_id == verse.id))
                 ).all()
             )
             cards_by_icon = {card.icon: card for card in existing_cards}
@@ -203,10 +198,7 @@ async def add_cards(
                     if draft.shiny_icon and existing.shiny_icon is None:
                         existing.shiny_icon = draft.shiny_icon
                         shiny_added += 1
-                    elif (
-                        draft.shiny_icon
-                        and existing.shiny_icon != draft.shiny_icon
-                    ):
+                    elif draft.shiny_icon and existing.shiny_icon != draft.shiny_icon:
                         raise ValueError(
                             f"У карты «{draft.name}» уже задан другой shiny-значок: "
                             f"{existing.shiny_icon}"
@@ -241,9 +233,7 @@ def _choose_folder() -> Path | None:
         key=lambda path: path.name.casefold(),
     )
     if not folders:
-        raise ValueError(
-            f"Папки вселенных не найдены. Создайте папку в {CARDS_DIR}."
-        )
+        raise ValueError(f"Папки вселенных не найдены. Создайте папку в {CARDS_DIR}.")
 
     while True:
         print("\n=== Добавление карт ===")
@@ -308,8 +298,7 @@ def main() -> None:
     database_url = args.database_url or _read_database_url()
     if not database_url:
         parser.error(
-            "не найден DB_URL; задайте переменную окружения, "
-            ".env или --database-url"
+            "не найден DB_URL; задайте переменную окружения, .env или --database-url"
         )
     try:
         asyncio.run(_run(database_url))

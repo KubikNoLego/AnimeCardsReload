@@ -19,10 +19,10 @@ from animecards.backend.services.buffsservice import UserBuffs
 ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT / "src"))
 
-from animecards.backend.bot.utils.settings import Settings  # noqa: E402
-from animecards.backend.services.bannerservice import BannerService  # noqa: E402
-from animecards.backend.services.gachaservice import GachaService  # noqa: E402
-from animecards.database.models import Banner, BannerPity, Card, Rarity  # noqa: E402
+from animecards.backend.bot.utils.settings import Settings
+from animecards.backend.services.bannerservice import BannerService
+from animecards.backend.services.gachaservice import GachaService
+from animecards.database.models import Banner, BannerPity, Card, Rarity
 
 ENV_FILE = ROOT / "src" / "animecards" / "backend" / ".env"
 
@@ -75,10 +75,7 @@ def _rarities_in_pool(pool: list[Card]) -> dict[int, Rarity]:
 
 
 def _print_pool(pool: list[Card]) -> None:
-    counts = Counter(
-        (card.rarity.name, card.card_type.value)
-        for card in pool
-    )
+    counts = Counter((card.rarity.name, card.card_type.value) for card in pool)
     print(f"Карт в пуле: {len(pool)}")
     for (rarity_name, card_type), count in sorted(counts.items()):
         print(f"  {rarity_name} / {card_type}: {count}")
@@ -270,7 +267,9 @@ async def _run_menu(database_url: str) -> None:
                 trials = _read_int("Количество проверок (минимум 1): ", minimum=1)
                 if trials is None:
                     continue
-                shiny_count = sum(gacha.select_shiny(UserBuffs()) for _ in range(trials))
+                shiny_count = sum(
+                    gacha.select_shiny(UserBuffs()) for _ in range(trials)
+                )
                 percentage = shiny_count / trials * 100
                 print(
                     f"Shiny: {shiny_count}/{trials} ({percentage:.2f}%), "
@@ -288,9 +287,11 @@ async def _run_menu(database_url: str) -> None:
                 s = _read_int("S: ")
                 if None in {ssr, sr, s}:
                     continue
-                duplicator = input(
-                    "Симулировать дубликатор для сезонной SSR? [y/N]: "
-                ).strip().lower()
+                duplicator = (
+                    input("Симулировать дубликатор для сезонной SSR? [y/N]: ")
+                    .strip()
+                    .lower()
+                )
                 try:
                     _simulate_opening(
                         gacha,
@@ -312,16 +313,20 @@ async def _run_menu(database_url: str) -> None:
                 amount = _read_int("Количество открытий: ", minimum=1)
                 if user_id is None or amount is None:
                     continue
-                confirmation = input(
-                    f"Открыть баннер «{selected_banner.name}» "
-                    f"{amount} раз для пользователя {user_id}? "
-                    "Карты и pity будут сохранены. [y/N]: "
-                ).strip().lower()
+                confirmation = (
+                    input(
+                        f"Открыть баннер «{selected_banner.name}» "
+                        f"{amount} раз для пользователя {user_id}? "
+                        "Карты и pity будут сохранены. [y/N]: "
+                    )
+                    .strip()
+                    .lower()
+                )
                 if confirmation not in {"y", "yes", "д", "да"}:
                     print("Открытие отменено.")
                     continue
                 try:
-                    yens, bonus, buff_yens,cards = await gacha.open_banner(
+                    yens, bonus, buff_yens, cards = await gacha.open_banner(
                         selected_banner.id, user_id, amount
                     )
                 except (LookupError, ValueError) as error:
@@ -330,7 +335,9 @@ async def _run_menu(database_url: str) -> None:
                 print(f"\nОткрытие завершено: карт — {len(cards)}.")
                 for card, shiny in cards:
                     _print_card(card, shiny)
-                print(f"Награда: {yens} ¥, бонус от баффа: {buff_yens} ¥, бонус: {bonus} ¥.")
+                print(
+                    f"Награда: {yens} ¥, бонус от баффа: {buff_yens} ¥, бонус: {bonus} ¥."
+                )
                 print(
                     "Карты и pity сохранены. Баланс пользователя "
                     "этот метод не изменяет."

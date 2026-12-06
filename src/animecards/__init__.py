@@ -18,7 +18,7 @@ async def _run() -> None:
 
     bot = Bot(
         token=config.BOT_TOKEN.get_secret_value(),
-        default=DefaultBotProperties(parse_mode=ParseMode.HTML)
+        default=DefaultBotProperties(parse_mode=ParseMode.HTML),
     )
     dispatcher = setup_dispatcher(sessionmaker)
     dispatcher["engine"] = engine

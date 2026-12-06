@@ -15,10 +15,10 @@ from sqlalchemy import (
 )
 from sqlalchemy.orm import Mapped, mapped_column, relationship
 
-from .types import PydanticType
+from animecards.schemas.titles import TitleBuffs
 
 from .base import Base
-from animecards.schemas.titles import TitleBuffs
+from .types import PydanticType
 
 if TYPE_CHECKING:
     from .cards import Rarity
@@ -33,21 +33,19 @@ class Title(Base):
     id: Mapped[int] = mapped_column(Integer, primary_key=True, autoincrement=True)
 
     title: Mapped[str] = mapped_column(String, nullable=False)
-    buffs: Mapped["TitleBuffs"] = mapped_column(PydanticType(TitleBuffs), nullable=False)
+    buffs: Mapped[TitleBuffs] = mapped_column(
+        PydanticType(TitleBuffs), nullable=False
+    )
 
     rarity_id: Mapped[int] = mapped_column(Integer, ForeignKey("rarities.id"))
 
     droppable: Mapped[bool] = mapped_column(Boolean, default=True, nullable=False)
 
-    rarity: Mapped["Rarity"] = relationship(
+    rarity: Mapped[Rarity] = relationship(
         "Rarity", back_populates="titles", lazy="selectin"
     )
-    owners: Mapped[list["Profile"]] = relationship(
-        "Profile", back_populates="title"
-    )
-    users: Mapped[list["UserTitle"]] = relationship(
-        "UserTitle", back_populates="title"
-    )
+    owners: Mapped[list[Profile]] = relationship("Profile", back_populates="title")
+    users: Mapped[list[UserTitle]] = relationship("UserTitle", back_populates="title")
 
     def get_buff(self, buff: str) -> int | float | None:
         return self.buffs[buff]
@@ -86,15 +84,13 @@ class UserTitle(Base):
     user_id: Mapped[int] = mapped_column(
         BigInteger, ForeignKey("users.id", ondelete="CASCADE")
     )
-    title_id: Mapped[int] = mapped_column(
-        ForeignKey("titles.id", ondelete="CASCADE")
-    )
+    title_id: Mapped[int] = mapped_column(ForeignKey("titles.id", ondelete="CASCADE"))
 
     obtained_at: Mapped[datetime] = mapped_column(
         DateTime(timezone=True), default=func.now(), nullable=False
     )
 
-    user: Mapped["User"] = relationship("User", back_populates="titles")
-    title: Mapped["Title"] = relationship(
+    user: Mapped[User] = relationship("User", back_populates="titles")
+    title: Mapped[Title] = relationship(
         "Title", back_populates="users", lazy="selectin"
     )

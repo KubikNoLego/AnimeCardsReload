@@ -16,9 +16,7 @@ from animecards.database.models import (
 
 @pytest.mark.asyncio
 async def test_active_item_buffs_are_added_to_user_buffs(tmp_path) -> None:
-    engine = create_async_engine(
-        f"sqlite+aiosqlite:///{tmp_path / 'buffs.db'}"
-    )
+    engine = create_async_engine(f"sqlite+aiosqlite:///{tmp_path / 'buffs.db'}")
     try:
         async with engine.begin() as connection:
             await connection.run_sync(Base.metadata.create_all)
@@ -79,9 +77,7 @@ async def test_inactive_item_buffs_are_not_applied(tmp_path) -> None:
                     use_type=ItemUseType.ACTIVE,
                 )
             )
-            session.add(
-                UserItem(user_id=1, item_id=2, amount=1, active=False)
-            )
+            session.add(UserItem(user_id=1, item_id=2, amount=1, active=False))
 
         buffs = await BuffsService(sessionmaker).get_buffs(user_id=1, session=session)
 

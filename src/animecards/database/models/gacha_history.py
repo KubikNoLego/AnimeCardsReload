@@ -37,6 +37,6 @@ class GachaHistory(Base):
         DateTime(timezone=True), nullable=False, server_default=func.now()
     )
 
-    user: Mapped["User"] = relationship("User", lazy="selectin")
-    banner: Mapped["Banner"] = relationship("Banner", lazy="selectin")
-    card: Mapped["Card"] = relationship("Card", lazy="selectin")
+    user: Mapped[User] = relationship("User", lazy="selectin")
+    banner: Mapped[Banner] = relationship("Banner", lazy="selectin")
+    card: Mapped[Card] = relationship("Card", lazy="selectin")

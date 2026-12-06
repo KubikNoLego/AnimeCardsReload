@@ -6,9 +6,8 @@ from typing import Any
 
 from aiogram import Dispatcher
 from aiogram.fsm.storage.redis import RedisStorage
-from sqlalchemy.ext.asyncio import AsyncEngine, async_sessionmaker, AsyncSession
+from sqlalchemy.ext.asyncio import AsyncEngine, AsyncSession, async_sessionmaker
 
-from animecards.backend.config_reader import config
 from animecards.backend.bot.middlewares import (
     ThrottlingMiddleware,
     UpdateUserMiddleware,
@@ -18,24 +17,25 @@ from animecards.backend.bot.services import (
     ProfileImageService,
     ReferralImageService,
 )
+from animecards.backend.config_reader import config
 from animecards.backend.services import (
+    BannerService,
     CardService,
+    InventoryService,
+    ItemService,
     ReferralService,
     SeasonService,
-    UserService,
-    BannerService,
     ShopService,
-    ItemService,
-    InventoryService,
+    UserService,
 )
 from animecards.backend.services.buffsservice import BuffsService
 from animecards.backend.services.gachaservice import GachaService
 from animecards.backend.services.profileservice import ProfileService
+from animecards.backend.services.pvpservice import PvPDeckService
 from animecards.backend.services.rarityservice import RarityService
 from animecards.backend.services.titleservice import TitleService
 from animecards.backend.services.verseservice import VerseService
 from animecards.backend.services.vipservice import VipService
-
 
 logger = logging.getLogger(__name__)
 
@@ -63,8 +63,8 @@ async def on_startup(
     dispatcher["item_service"] = ItemService(sessionmaker)
     dispatcher["inventory_service"] = InventoryService(sessionmaker)
     dispatcher["shop_service"] = ShopService(sessionmaker)
+    dispatcher["pvp_deck_service"] = PvPDeckService(sessionmaker)
     dispatcher["sessionmaker"] = sessionmaker
-
 
     logger.info("Бот запущен, фабрика сессий БД инициализирована")
 
@@ -100,6 +100,5 @@ def setup_dispatcher(
     dispatcher.shutdown.register(on_shutdown)
 
     dispatcher.update.outer_middleware(UpdateUserMiddleware(sessionmaker))
-    dispatcher.message.outer_middleware(
-        ThrottlingMiddleware(delay=throttling_delay))
+    dispatcher.message.outer_middleware(ThrottlingMiddleware(delay=throttling_delay))
     return dispatcher

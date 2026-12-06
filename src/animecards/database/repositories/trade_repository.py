@@ -1,9 +1,8 @@
-from datetime import datetime, timezone
+from datetime import UTC, datetime
 
 from sqlalchemy import update
 
 from ..models import Trade
-
 from .base import Repository
 
 
@@ -32,7 +31,7 @@ class TradeRepository(Repository):
             .values(
                 partner_id=partner_id,
                 partner_card=partner_card,
-                partner_added_at=datetime.now(timezone.utc),
+                partner_added_at=datetime.now(UTC),
             )
             .returning(self.model)
         )

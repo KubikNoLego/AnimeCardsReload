@@ -36,9 +36,7 @@ async def test_rename_user_card_level_migration(tmp_path) -> None:
             columns = await connection.run_sync(
                 lambda sync_connection: {
                     column["name"]
-                    for column in inspect(sync_connection).get_columns(
-                        "user_cards"
-                    )
+                    for column in inspect(sync_connection).get_columns("user_cards")
                 }
             )
             quantity = await connection.scalar(

@@ -1,24 +1,33 @@
-from pydantic import ValidationError
 from aiogram import F, Router
-from aiogram.types import CallbackQuery, FSInputFile, InputMediaPhoto
 from aiogram.fsm.context import FSMContext
+from aiogram.types import CallbackQuery, FSInputFile, InputMediaPhoto
+from pydantic import ValidationError
 
-from animecards.backend.bot.keyboards.data.pagination import PaginationCallback, PaginationResetCallback, PaginationSelectCallback, PaginationSortCallback, PaginationSortChangeCallback, SortCallback
+from animecards.backend.bot.keyboards.data.pagination import (
+    PaginationCallback,
+    PaginationResetCallback,
+    PaginationSelectCallback,
+    PaginationSortCallback,
+    PaginationSortChangeCallback,
+    SortCallback,
+)
 from animecards.backend.bot.keyboards.pagination import (
     inventories_kb,
     inventory_options_kb,
     inventory_page_kb,
     inventory_sort_kb,
 )
-from animecards.backend.bot.models.pagination import ItemState, TitleState, UserCardState
+from animecards.backend.bot.models.pagination import (
+    ItemState,
+    TitleState,
+    UserCardState,
+)
 from animecards.backend.bot.states.pagination import Pagination
 from animecards.backend.bot.utils.format import format_title_buffs
 from animecards.backend.services.inventoryservice import InventoryService
 from animecards.backend.services.profileservice import ProfileService
 from animecards.backend.services.rarityservice import RarityService
-from animecards.backend.services.titleservice import TitleService
 from animecards.backend.services.verseservice import VerseService
-
 
 router = Router()
 
@@ -29,6 +38,7 @@ PAGINATION_MODELS = {
     "titles": TitleState,
 }
 
+
 @router.callback_query(F.data == "inventory")
 async def _(callback: CallbackQuery):
     await callback.message.answer(
@@ -37,6 +47,7 @@ async def _(callback: CallbackQuery):
     )
     await callback.message.delete()
     await callback.answer()
+
 
 async def render_inventory(
     callback: CallbackQuery,
@@ -48,15 +59,15 @@ async def render_inventory(
     total_pages = (total + filters.per_page - 1) // filters.per_page
     match category:
         case "usercards":
+            if not isinstance(filters, UserCardState):
+                raise TypeError("Ожидается UserCardState")
             usercards = await inventory_service.get_user_cards(
                 callback.from_user.id, filters
             )
             if not usercards:
                 await callback.message.edit_text(
                     "🗃️ Инвентарь карт пуст.",
-                    reply_markup=inventory_page_kb(
-                        category, filters.page, total_pages
-                    ),
+                    reply_markup=inventory_page_kb(category, filters.page, total_pages),
                 )
                 return
 
@@ -73,9 +84,7 @@ async def render_inventory(
                 caption=text,
                 parse_mode="HTML",
             )
-            reply_markup = inventory_page_kb(
-                category, filters.page, total_pages
-            )
+            reply_markup = inventory_page_kb(category, filters.page, total_pages)
             if callback.message.photo:
                 await callback.message.edit_media(
                     media=media,
@@ -108,9 +117,7 @@ async def render_inventory(
             title = entries[0].title
             await callback.message.edit_text(
                 f"👑 Титулы\n<b>{title.name}</b>\n<blockquote>{format_title_buffs(title.buffs)}</blockquote>",
-                reply_markup=inventory_page_kb(
-                    category, filters.page, total_pages
-                )
+                reply_markup=inventory_page_kb(category, filters.page, total_pages),
             )
             await callback.answer()
             return
@@ -125,9 +132,7 @@ async def render_inventory(
     )
     await callback.message.edit_text(
         text,
-        reply_markup=inventory_page_kb(
-            category, filters.page, total_pages
-        ),
+        reply_markup=inventory_page_kb(category, filters.page, total_pages),
     )
     await callback.answer()
 
@@ -180,9 +185,7 @@ async def pagination_handler(
     if total == 0:
         filters.page = 0
         await state.set_state(Pagination.browsing)
-        await state.update_data(
-            **{category: filters.model_dump(mode="json")}
-        )
+        await state.update_data(**{category: filters.model_dump(mode="json")})
         await render_inventory(
             callback=callback,
             category=category,
@@ -207,9 +210,7 @@ async def pagination_handler(
 
     await state.set_state(Pagination.browsing)
 
-    await state.update_data(
-        **{category: filters.model_dump(mode="json")}
-    )
+    await state.update_data(**{category: filters.model_dump(mode="json")})
 
     await render_inventory(
         callback=callback,
@@ -218,6 +219,7 @@ async def pagination_handler(
         inventory_service=inventory_service,
         total=total,
     )
+
 
 @router.callback_query(SortCallback.filter())
 async def _(callback: CallbackQuery, callback_data: SortCallback, state: FSMContext):
@@ -228,9 +230,13 @@ async def _(callback: CallbackQuery, callback_data: SortCallback, state: FSMCont
     data = await state.get_data()
     filters = model.model_validate(data.get(category, {}))
 
-    await callback.message.answer("Выберите параметры сортировки", reply_markup=inventory_sort_kb(category, filters))
+    await callback.message.answer(
+        "Выберите параметры сортировки",
+        reply_markup=inventory_sort_kb(category, filters),
+    )
     await callback.message.delete()
     await callback.answer()
+
 
 @router.callback_query(PaginationSortChangeCallback.filter())
 async def sort_change_handler(
@@ -249,7 +255,7 @@ async def sort_change_handler(
     filters = model.model_validate(data.get(category, {}))
 
     current_value = getattr(filters, callback_data.field)
-    
+
     if current_value is not None:
         current_value = getattr(current_value, "value", current_value)
 
@@ -260,11 +266,13 @@ async def sort_change_handler(
     try:
         updated_data = filters.model_dump(mode="python")
 
-        updated_data.update({
-            callback_data.field: callback_data.value,
-            "page": 0,
-        })
-        
+        updated_data.update(
+            {
+                callback_data.field: callback_data.value,
+                "page": 0,
+            }
+        )
+
         filters = model.model_validate(updated_data)
 
         filters = model.model_validate(filters.model_dump())
@@ -273,22 +281,21 @@ async def sort_change_handler(
         await callback.answer("Некорректная сортировка", show_alert=True)
         return
 
-    await state.update_data(
-        **{category: filters.model_dump(mode="json")}
-    )
+    await state.update_data(**{category: filters.model_dump(mode="json")})
 
     keyboard = inventory_sort_kb(category, filters)
 
     await callback.message.edit_reply_markup(reply_markup=keyboard)
     await callback.answer()
 
+
 @router.callback_query(PaginationSortCallback.filter())
 async def _(
-    callback: CallbackQuery, 
+    callback: CallbackQuery,
     callback_data: PaginationSortCallback,
     state: FSMContext,
     rarity_service: RarityService,
-    verse_service: VerseService
+    verse_service: VerseService,
 ):
     category = callback_data.category
     field = callback_data.field
@@ -309,7 +316,7 @@ async def _(
 
     page = max(0, min(page, total_pages - 1)) if total_pages else 0
 
-    entries = entries[page * per_page:(page + 1) * per_page]
+    entries = entries[page * per_page : (page + 1) * per_page]
 
     data = await state.get_data()
     selected = data.get(category, {}).get(field)
@@ -320,11 +327,12 @@ async def _(
         entries=entries,
         page=page,
         total_pages=total_pages,
-        selected=selected
+        selected=selected,
     )
 
     await callback.message.edit_reply_markup(reply_markup=keyboard)
     await callback.answer()
+
 
 @router.callback_query(PaginationResetCallback.filter())
 async def reset_inventory_filters(
@@ -338,9 +346,7 @@ async def reset_inventory_filters(
 
     filters = model()
 
-    await state.update_data({
-        category: filters.model_dump(mode="json")
-    })
+    await state.update_data({category: filters.model_dump(mode="json")})
 
     match category:
         case "usercards":
@@ -364,10 +370,11 @@ async def reset_inventory_filters(
         category=category,
         filters=filters,
         inventory_service=inventory_service,
-        total=total
+        total=total,
     )
 
     await callback.answer("Фильтры сброшены")
+
 
 @router.callback_query(PaginationSelectCallback.filter())
 async def _(
@@ -375,7 +382,7 @@ async def _(
     callback_data: PaginationSelectCallback,
     state: FSMContext,
     profile_service: ProfileService,
-    inventory_service: InventoryService
+    inventory_service: InventoryService,
 ):
     category, page = callback_data.category, callback_data.page
 
@@ -389,7 +396,7 @@ async def _(
 
     filters.page = page
 
-    total = await inventory_service.count_user_titles(callback.from_user.id,filters)
+    total = await inventory_service.count_user_titles(callback.from_user.id, filters)
 
     if total == 0:
         await callback.answer("Не хватает предетов для выбора", show_alert=True)
@@ -401,7 +408,9 @@ async def _(
 
     match category:
         case "titles":
-            titles = await inventory_service.get_user_titles(callback.from_user.id, filters)
+            titles = await inventory_service.get_user_titles(
+                callback.from_user.id, filters
+            )
 
             if not titles:
                 await callback.answer("Титул не найден", show_alert=True)

@@ -28,7 +28,10 @@ class GachaHistoryRepository(Repository):
         await self.session.flush()
         logger.info(
             "Записано открытие баннера: user=%s banner=%s card=%s shiny=%s",
-            user_id, banner_id, card_id, shiny,
+            user_id,
+            banner_id,
+            card_id,
+            shiny,
         )
         return entry
 

@@ -1,13 +1,13 @@
 import logging
-from datetime import datetime, timezone
+from datetime import UTC, datetime
 
 from sqlalchemy import select, update
 
 from ..models import Promo, PromoUser
-
 from .base import Repository
 
 logger = logging.getLogger(__name__)
+
 
 class PromoRepository(Repository):
     model = Promo
@@ -36,7 +36,12 @@ class PromoRepository(Repository):
         )
         self.session.add(promo)
         await self.session.flush()
-        logger.info("Создан промокод: code=%r reward=%r max_uses=%r", promocode, reward, max_uses)
+        logger.info(
+            "Создан промокод: code=%r reward=%r max_uses=%r",
+            promocode,
+            reward,
+            max_uses,
+        )
         return promo
 
     async def use_promo(self, promo_id: int, user_id: int) -> PromoUser:
@@ -47,17 +52,22 @@ class PromoRepository(Repository):
         result = await self.session.execute(stmt)
 
         if result.scalar_one_or_none() is not None:
-            logger.warning("Использование промокода: промокод уже использован пользователем id=%s promo=%s", user_id, promo_id)
+            logger.warning(
+                "Использование промокода: промокод уже использован пользователем id=%s promo=%s",
+                user_id,
+                promo_id,
+            )
             raise ValueError(
-                f"Промокод с id={promo_id} "
-                f"уже использован пользователем с id={user_id}"
+                f"Промокод с id={promo_id} уже использован пользователем с id={user_id}"
             )
 
         promos = await self.filter(self.model.id == promo_id)
         promo = promos[0] if promos else None
 
         if promo is None:
-            logger.warning("Использование промокода: промокод не найден id=%s", promo_id)
+            logger.warning(
+                "Использование промокода: промокод не найден id=%s", promo_id
+            )
             raise LookupError(f"Промокод с id={promo_id} не найден")
 
         if promo.is_expired:
@@ -70,7 +80,7 @@ class PromoRepository(Repository):
         entry = PromoUser(
             user_id=user_id,
             promo_id=promo_id,
-            used_at=datetime.now(timezone.utc),
+            used_at=datetime.now(UTC),
         )
         self.session.add(entry)
 

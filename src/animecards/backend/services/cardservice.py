@@ -1,13 +1,13 @@
-
 import logging
 
 from sqlalchemy import update
 from sqlalchemy.ext.asyncio import AsyncSession, async_sessionmaker
 
+from animecards.backend.services.abstract import Service
 from animecards.database.models import Card
 from animecards.database.models.types import CardType
 from animecards.database.repositories import CardRepository
-from animecards.backend.services.abstract import Service
+
 logger = logging.getLogger(__name__)
 
 
@@ -71,8 +71,11 @@ class CardService(Service):
             name = None
         async with self.session() as session:
             return await CardRepository(session).search(
-                name=name, verse_id=verse_id, rarity_id=rarity_id,
-                offset=offset, limit=limit,
+                name=name,
+                verse_id=verse_id,
+                rarity_id=rarity_id,
+                offset=offset,
+                limit=limit,
             )
 
     async def create_card(
@@ -104,7 +107,10 @@ class CardService(Service):
             await session.flush()
             logger.info(
                 "Создана карта: id=%s name=%r value=%s rarity_id=%s",
-                card.id, name, value, rarity_id,
+                card.id,
+                name,
+                value,
+                rarity_id,
             )
             return card
 
@@ -124,6 +130,8 @@ class CardService(Service):
                 raise LookupError(f"Карта с id={card_id} не найдена")
 
             logger.info(
-                "Обновление droppable карты: id=%s droppable=%s", card_id, droppable,
+                "Обновление droppable карты: id=%s droppable=%s",
+                card_id,
+                droppable,
             )
             return current

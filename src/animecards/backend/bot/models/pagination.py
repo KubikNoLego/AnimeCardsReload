@@ -2,6 +2,7 @@ from enum import Enum
 
 from pydantic import BaseModel, Field
 
+
 class PaginationState(BaseModel):
     page: int = Field(default=0, ge=0)
     per_page: int = Field(default=10, ge=1, le=100)
@@ -9,6 +10,7 @@ class PaginationState(BaseModel):
     @property
     def offset(self) -> int:
         return self.page * self.per_page
+
 
 class OrderEnum(str, Enum):
     ASC = "asc"
@@ -28,6 +30,7 @@ class ItemSortEnum(str, Enum):
 class TitleSortEnum(str, Enum):
     OBTAINED = "obtained"
     RARITY = "rarity"
+
 
 class UserCardState(PaginationState):
     per_page: int = 1

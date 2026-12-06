@@ -3,6 +3,7 @@ from abc import ABC
 from sqlalchemy import select
 from sqlalchemy.ext.asyncio import AsyncSession
 
+
 class Repository(ABC):
     model = None
 
@@ -27,6 +28,3 @@ class Repository(ABC):
         result = await self.session.execute(stmt)
 
         return result.scalars().all()
-
-
-

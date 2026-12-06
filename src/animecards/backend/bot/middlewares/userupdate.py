@@ -1,12 +1,13 @@
 import logging
 
 from aiogram import BaseMiddleware
-from aiogram.types import Message, TelegramObject, User as TgUser
-from sqlalchemy.ext.asyncio import async_sessionmaker
+from aiogram.types import TelegramObject
+from aiogram.types import User as TgUser
 
 from ....database.models import User
 
 logger = logging.getLogger(__name__)
+
 
 class UpdateUserMiddleware(BaseMiddleware):
     def __init__(self, sessionmaker):
@@ -23,12 +24,11 @@ class UpdateUserMiddleware(BaseMiddleware):
                     if user:
                         changed = (
                             user.username != tg_user.username
-                            or user.name != tg_user.full_name)
+                            or user.name != tg_user.full_name
+                        )
 
                         if changed:
-                            logger.debug(
-                                "Обновление данных пользователя (%s)", user.id
-                            )
+                            logger.debug("Обновление данных пользователя (%s)", user.id)
 
                             user.username = tg_user.username
                             user.name = tg_user.full_name

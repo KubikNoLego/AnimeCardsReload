@@ -1,4 +1,4 @@
-from datetime import datetime, timezone
+from datetime import UTC, datetime
 from html import escape as html_escape
 from pathlib import Path
 
@@ -8,20 +8,19 @@ from sqlalchemy.ext.asyncio import AsyncSession, async_sessionmaker
 from animecards.backend.bot.clients.profileclient import ProfileServiceClient
 from animecards.backend.bot.messages.profile import PROFILE
 from animecards.backend.bot.models.profile import (
-    CommonStats,
     DEFAULT_AVATAR,
+    CommonStats,
     ProfileClientRequest,
     SeasonStats,
 )
 from animecards.backend.expections import UserNotFound
+from animecards.backend.services.abstract import Service
 from animecards.database.models import Profile, Season, User, UserSeason
 from animecards.database.repositories import (
     CollectionStats,
     ProfileRepository,
     UserRepository,
 )
-
-from animecards.backend.services.abstract import Service
 
 
 class ProfileImageService(Service):
@@ -81,12 +80,10 @@ class ProfileImageService(Service):
         position: int | None,
         avatar: Path | str | None,
     ) -> ProfileClientRequest:
-        now = datetime.now(timezone.utc)
-        vip_active = (
-            user.vip is not None
-            and self._as_aware(user.vip.start_date) <= now
-            <= self._as_aware(user.vip.end_date)
-        )
+        now = datetime.now(UTC)
+        vip_active = user.vip is not None and self._as_aware(
+            user.vip.start_date
+        ) <= now <= self._as_aware(user.vip.end_date)
 
         total = collection.total_cards
         percentage = (collection.owned_unique / total * 100) if total else 0.0
@@ -126,24 +123,24 @@ class ProfileImageService(Service):
         vip_line = "\n⭐ VIP" if request.vip else ""
 
         return PROFILE.format(
-            username = html_escape(request.username),
-            usertitle = html_escape(request.usertitle),
-            vip_line = vip_line,
-            id = html_escape(request.id),
-            balance = html_escape(common.balance),
-            collection_percentage = html_escape(common.collection_percentage),
-            collection_value = html_escape(common.collection_value),
-            shiny = html_escape(common.shiny),
-            playtime = html_escape(common.playtime),
-            season_title = html_escape(request.season_title),
-            clan = html_escape(season.clan),
-            season_top = html_escape(season.season_top),
-            win_loss = html_escape(season.win_loss)
+            username=html_escape(request.username),
+            usertitle=html_escape(request.usertitle),
+            vip_line=vip_line,
+            id=html_escape(request.id),
+            balance=html_escape(common.balance),
+            collection_percentage=html_escape(common.collection_percentage),
+            collection_value=html_escape(common.collection_value),
+            shiny=html_escape(common.shiny),
+            playtime=html_escape(common.playtime),
+            season_title=html_escape(request.season_title),
+            clan=html_escape(season.clan),
+            season_top=html_escape(season.season_top),
+            win_loss=html_escape(season.win_loss),
         )
 
     @staticmethod
     def _as_aware(value: datetime) -> datetime:
         """Привести naive-дату (SQLite) к UTC-aware для сравнений."""
         if value.tzinfo is None:
-            return value.replace(tzinfo=timezone.utc)
+            return value.replace(tzinfo=UTC)
         return value

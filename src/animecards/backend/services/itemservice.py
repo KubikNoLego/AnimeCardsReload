@@ -7,13 +7,11 @@ logger = logging.getLogger(__name__)
 
 
 class ItemService(Service):
-
-    
     async def get_amount(self, code: str, user_id: int) -> int:
         async with self.session() as session:
-            user_item = await UserItemRepository(
-                session
-            ).get_user_item_by_code(user_id, code)
+            user_item = await UserItemRepository(session).get_user_item_by_code(
+                user_id, code
+            )
             return user_item.amount if user_item is not None else 0
 
     async def has_item(
@@ -46,9 +44,7 @@ class ItemService(Service):
                 )
                 raise ValueError(f"Предмет {code!r} не существует")
 
-            await UserItemRepository(session).add_amount(
-                user_id, item.id, amount
-            )
+            await UserItemRepository(session).add_amount(user_id, item.id, amount)
 
         logger.debug(
             "Предмет выдан: user=%s code=%s amount=%s",
@@ -77,9 +73,7 @@ class ItemService(Service):
                 )
                 raise ValueError(f"Предмет {code!r} не существует")
 
-            await UserItemRepository(session).remove_amount(
-                user_id, item.id, amount
-            )
+            await UserItemRepository(session).remove_amount(user_id, item.id, amount)
 
         logger.debug(
             "Предмет списан: user=%s code=%s amount=%s",
@@ -90,9 +84,9 @@ class ItemService(Service):
 
     async def is_active(self, user_id: int, code: str) -> bool:
         async with self.session() as session:
-            user_item = await UserItemRepository(
-                session
-            ).get_user_item_by_code(user_id, code)
+            user_item = await UserItemRepository(session).get_user_item_by_code(
+                user_id, code
+            )
             return user_item is not None and user_item.active
 
     async def activate(self, user_id: int, code: str) -> None:
@@ -106,9 +100,7 @@ class ItemService(Service):
                 )
                 raise ValueError(f"Предмет {code!r} не существует")
 
-            await UserItemRepository(session).set_active(
-                user_id, item.id, True
-            )
+            await UserItemRepository(session).set_active(user_id, item.id, True)
 
         logger.debug("Предмет активирован: user=%s code=%s", user_id, code)
 

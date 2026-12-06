@@ -24,9 +24,7 @@ class SeasonService(Service):
     async def get_active_banners(self, on_date: date | None = None) -> list[Banner]:
         async with self.session() as session:
             standard_banner = await session.scalar(
-                select(Banner).where(
-                    Banner.id == BannerService.STANDARD_BANNER_ID
-                )
+                select(Banner).where(Banner.id == BannerService.STANDARD_BANNER_ID)
             )
             if standard_banner is None:
                 raise LookupError("Стандартный баннер не найден")
@@ -39,9 +37,7 @@ class SeasonService(Service):
                 select(Banner).where(Banner.id == active_season.banner_id)
             )
             if season_banner is None:
-                raise LookupError(
-                    f"Баннер сезона id={active_season.id} не найден"
-                )
+                raise LookupError(f"Баннер сезона id={active_season.id} не найден")
 
             if season_banner.id == standard_banner.id:
                 return [standard_banner]

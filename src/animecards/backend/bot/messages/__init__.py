@@ -1,11 +1,11 @@
 """Русскоязычные сообщения, сгруппированные по функциям бота."""
 
 from animecards.backend.bot.messages import (
+    banners,
+    profile,
     referral,
     start,
     throttling,
-    banners,
-    profile
 )
 
-__all__ = ["throttling", "start", "referral", "profile", "banners"]
+__all__ = ["banners", "profile", "referral", "start", "throttling"]

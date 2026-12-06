@@ -11,8 +11,8 @@ from sqlalchemy.ext.asyncio import (
 )
 
 from animecards.backend.config_reader import Config
-from .models import Base
 
+from .models import Base
 
 logger = logging.getLogger(__name__)
 
@@ -34,9 +34,7 @@ def create_engine(
             "pool_timeout": 60.0,
             "pool_recycle": 3600,
             "pool_pre_ping": True,
-            "connect_args": {
-                "timeout": 30
-            },
+            "connect_args": {"timeout": 30},
         }
     default_kwargs.update(engine_kwargs)
 

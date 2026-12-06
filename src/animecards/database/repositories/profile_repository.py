@@ -1,4 +1,3 @@
-
 import logging
 from dataclasses import dataclass
 from datetime import date
@@ -15,7 +14,6 @@ logger = logging.getLogger(__name__)
 
 @dataclass(frozen=True, slots=True)
 class CollectionStats:
-
     owned_unique: int
     total_cards: int
     shiny_count: int
@@ -57,11 +55,7 @@ class ProfileRepository(Repository):
         return current_id
 
     async def reset_title(self, user_id: int) -> None:
-        stmt = (
-            update(self.model)
-            .where(self.model.id == user_id)
-            .values(title_id=None)
-        )
+        stmt = update(self.model).where(self.model.id == user_id).values(title_id=None)
         result = await self.session.execute(stmt)
         if result.rowcount == 0:
             logger.warning("Сброс титула: профиль не найден id=%s", user_id)
@@ -74,9 +68,7 @@ class ProfileRepository(Repository):
         stmt = (
             select(
                 func.count(func.distinct(UserCard.card_id)),
-                func.coalesce(
-                    func.sum(UserCard.shiny.cast(Integer)), 0
-                ),
+                func.coalesce(func.sum(UserCard.shiny.cast(Integer)), 0),
                 func.coalesce(
                     func.sum(
                         case(
@@ -116,9 +108,7 @@ class ProfileRepository(Repository):
         result = await self.session.execute(stmt)
         return result.scalar_one_or_none()
 
-    async def get_user_season(
-        self, user_id: int, season_id: int
-    ) -> UserSeason | None:
+    async def get_user_season(self, user_id: int, season_id: int) -> UserSeason | None:
         stmt = select(UserSeason).where(
             and_(
                 UserSeason.user_id == user_id,
@@ -128,9 +118,7 @@ class ProfileRepository(Repository):
         result = await self.session.execute(stmt)
         return result.scalar_one_or_none()
 
-    async def get_season_position(
-        self, user_id: int, season_id: int
-    ) -> int | None:
+    async def get_season_position(self, user_id: int, season_id: int) -> int | None:
         mine_stmt = select(UserSeason).where(
             and_(
                 UserSeason.user_id == user_id,

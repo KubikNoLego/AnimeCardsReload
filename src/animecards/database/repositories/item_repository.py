@@ -1,11 +1,12 @@
 import logging
+
 from sqlalchemy import select, update
 
-from ..models import Item, ItemUseType, UserItem
-
+from ..models import Item, UserItem
 from .base import Repository
 
 logger = logging.getLogger(__name__)
+
 
 class ItemRepository(Repository):
     model = Item
@@ -19,9 +20,7 @@ class ItemRepository(Repository):
 class UserItemRepository(Repository):
     model = UserItem
 
-    async def find_item(
-        self, user_id: int, item_id: int
-    ) -> UserItem | None:
+    async def find_item(self, user_id: int, item_id: int) -> UserItem | None:
         stmt = select(self.model).where(
             self.model.user_id == user_id,
             self.model.item_id == item_id,
@@ -29,9 +28,7 @@ class UserItemRepository(Repository):
         result = await self.session.execute(stmt)
         return result.scalar_one_or_none()
 
-    async def get_user_item_by_code(
-        self, user_id: int, code: str
-    ) -> UserItem | None:
+    async def get_user_item_by_code(self, user_id: int, code: str) -> UserItem | None:
         stmt = (
             select(self.model)
             .join(Item, Item.id == self.model.item_id)
@@ -46,21 +43,22 @@ class UserItemRepository(Repository):
     async def find_by_user(self, user_id: int) -> list[UserItem]:
         return await self.filter(self.model.user_id == user_id)
 
-    async def add_amount(
-        self, user_id: int, item_id: int, amount: int
-    ) -> UserItem:
+    async def add_amount(self, user_id: int, item_id: int, amount: int) -> UserItem:
         if amount < 0:
             raise ValueError("Количество не может быть отрицательным")
 
         entry = await self.find_item(user_id, item_id)
 
         if entry is None:
-            entry = self.model(
-                user_id=user_id, item_id=item_id, amount=amount
-            )
+            entry = self.model(user_id=user_id, item_id=item_id, amount=amount)
             self.session.add(entry)
             await self.session.flush()
-            logger.info("Добавлен предмет в инвентарь: user=%s item=%s amount=%s", user_id, item_id, amount)
+            logger.info(
+                "Добавлен предмет в инвентарь: user=%s item=%s amount=%s",
+                user_id,
+                item_id,
+                amount,
+            )
             return entry
 
         stmt = (
@@ -76,34 +74,45 @@ class UserItemRepository(Repository):
         updated = result.scalar_one_or_none()
 
         if updated is None:
-            logger.warning("Добавление предмета: предмет не найден у пользователя id=%s item=%s", user_id, item_id)
+            logger.warning(
+                "Добавление предмета: предмет не найден у пользователя id=%s item=%s",
+                user_id,
+                item_id,
+            )
             raise LookupError(
-                f"Предмет с id={item_id} "
-                f"не найден у пользователя с id={user_id}"
+                f"Предмет с id={item_id} не найден у пользователя с id={user_id}"
             )
 
-        logger.info("Увеличено количество предмета в инвентаре: user=%s item=%s amount=%s new=%s", user_id, item_id, amount, updated.amount)
+        logger.info(
+            "Увеличено количество предмета в инвентаре: user=%s item=%s amount=%s new=%s",
+            user_id,
+            item_id,
+            amount,
+            updated.amount,
+        )
         return updated
 
-    async def remove_amount(
-        self, user_id: int, item_id: int, amount: int
-    ) -> UserItem:
+    async def remove_amount(self, user_id: int, item_id: int, amount: int) -> UserItem:
         if amount < 0:
             raise ValueError("Количество не может быть отрицательным")
 
         entry = await self.find_item(user_id, item_id)
 
         if entry is None:
-            logger.warning("Списание предмета: предмет не найден id=%s item=%s", user_id, item_id)
+            logger.warning(
+                "Списание предмета: предмет не найден id=%s item=%s", user_id, item_id
+            )
             raise LookupError(
-                f"Предмет с id={item_id} "
-                f"не найден у пользователя с id={user_id}"
+                f"Предмет с id={item_id} не найден у пользователя с id={user_id}"
             )
 
         if entry.amount < amount:
             logger.warning(
                 "Списание предмета: недостаточно id=%s item=%s есть=%s нужно=%s",
-                user_id, item_id, entry.amount, amount,
+                user_id,
+                item_id,
+                entry.amount,
+                amount,
             )
             raise ValueError(
                 f"Недостаточно предмета id={item_id} "
@@ -124,19 +133,23 @@ class UserItemRepository(Repository):
         updated = result.scalar_one_or_none()
 
         if updated is None:
-            logger.warning("Списание предмета: запись не найдена id=%s item=%s", user_id, item_id)
+            logger.warning(
+                "Списание предмета: запись не найдена id=%s item=%s", user_id, item_id
+            )
             raise LookupError(
-                f"Предмет с id={item_id} "
-                f"не найден у пользователя с id={user_id}"
+                f"Предмет с id={item_id} не найден у пользователя с id={user_id}"
             )
 
-        logger.info("Уменьшено количество предмета в инвентаре: user=%s item=%s amount=%s new=%s", user_id, item_id, amount, updated.amount)
+        logger.info(
+            "Уменьшено количество предмета в инвентаре: user=%s item=%s amount=%s new=%s",
+            user_id,
+            item_id,
+            amount,
+            updated.amount,
+        )
         return updated
 
-
-    async def set_active(
-        self, user_id: int, item_id: int, active: bool
-    ) -> UserItem:
+    async def set_active(self, user_id: int, item_id: int, active: bool) -> UserItem:
         stmt = (
             update(self.model)
             .where(
@@ -150,11 +163,19 @@ class UserItemRepository(Repository):
         updated = result.scalar_one_or_none()
 
         if updated is None:
-            logger.warning("Активация предмета: предмет не найден у пользователя id=%s item=%s", user_id, item_id)
+            logger.warning(
+                "Активация предмета: предмет не найден у пользователя id=%s item=%s",
+                user_id,
+                item_id,
+            )
             raise LookupError(
-                f"Предмет с id={item_id} "
-                f"не найден у пользователя с id={user_id}"
+                f"Предмет с id={item_id} не найден у пользователя с id={user_id}"
             )
 
-        logger.info("Изменен активный статус предмета: user=%s item=%s active=%s", user_id, item_id, active)
+        logger.info(
+            "Изменен активный статус предмета: user=%s item=%s active=%s",
+            user_id,
+            item_id,
+            active,
+        )
         return updated

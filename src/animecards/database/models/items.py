@@ -3,7 +3,8 @@
 from enum import Enum
 from typing import TYPE_CHECKING
 
-from sqlalchemy import BigInteger, Boolean, Enum as SQLEnum, ForeignKey, Integer, String
+from sqlalchemy import BigInteger, Boolean, ForeignKey, Integer, String
+from sqlalchemy import Enum as SQLEnum
 from sqlalchemy.orm import Mapped, mapped_column, relationship
 
 from .base import Base
@@ -17,8 +18,8 @@ if TYPE_CHECKING:
 class ItemUseType(str, Enum):
     """Способ применения предмета."""
 
-    AUTO = "auto"        # применяется автоматически
-    ACTIVE = "active"    # игрок активирует, эффект сохраняется
+    AUTO = "auto"  # применяется автоматически
+    ACTIVE = "active"  # игрок активирует, эффект сохраняется
     INSTANT = "instant"  # игрок использует, предмет сразу расходуется
 
 
@@ -38,10 +39,10 @@ class Item(Base):
         SQLEnum(ItemUseType, name="item_use_type_enum"), nullable=False
     )
 
-    user_items: Mapped[list["UserItem"]] = relationship(
+    user_items: Mapped[list[UserItem]] = relationship(
         "UserItem", back_populates="item"
     )
-    daily_shop_purchases: Mapped[list["DailyShopPurchase"]] = relationship(
+    daily_shop_purchases: Mapped[list[DailyShopPurchase]] = relationship(
         "DailyShopPurchase", back_populates="item"
     )
 
@@ -68,7 +69,7 @@ class UserItem(Base):
     amount: Mapped[int] = mapped_column(Integer, default=0, nullable=False)
     active: Mapped[bool] = mapped_column(Boolean, default=False, nullable=False)
 
-    user: Mapped["User"] = relationship("User", back_populates="items")
-    item: Mapped["Item"] = relationship(
+    user: Mapped[User] = relationship("User", back_populates="items")
+    item: Mapped[Item] = relationship(
         "Item", back_populates="user_items", lazy="selectin"
     )

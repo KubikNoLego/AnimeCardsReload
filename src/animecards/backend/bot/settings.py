@@ -27,10 +27,10 @@ class Settings:
         standard_banner_id = 1
 
     class shop:
-        items = (1,2,3,4,5)
+        items = (1, 2, 3, 4, 5)
 
     class vip:
-        prices = {1: 100, 3: 270, 12: 900 }
+        prices = {1: 100, 3: 270, 12: 900}
         title = 100
         unique_title_id = 100
         yen_bonus_percent = 0.15

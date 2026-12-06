@@ -1,12 +1,12 @@
 """Промокоды и история их использования."""
 
-from datetime import datetime, timezone
+from datetime import UTC, datetime
 from typing import TYPE_CHECKING
 
 from sqlalchemy import BigInteger, DateTime, ForeignKey, Integer, String
 from sqlalchemy.orm import Mapped, mapped_column, relationship
 
-from .base import Base, JSON_TYPE
+from .base import JSON_TYPE, Base
 
 if TYPE_CHECKING:
     from .users import User
@@ -41,7 +41,7 @@ class Promo(Base):
     current_users: Mapped[int]
     expire_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
 
-    used_by: Mapped[list["User"]] = relationship(
+    used_by: Mapped[list[User]] = relationship(
         "User", back_populates="used_promos", secondary="promo_users"
     )
 
@@ -52,9 +52,9 @@ class Promo(Base):
 
         expire_at = self.expire_at
         if expire_at.tzinfo is None:
-            expire_at = expire_at.replace(tzinfo=timezone.utc)
+            expire_at = expire_at.replace(tzinfo=UTC)
 
-        return expire_at < datetime.now(timezone.utc)
+        return expire_at < datetime.now(UTC)
 
     @property
     def is_limit_reached(self) -> bool:
