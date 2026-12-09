@@ -6,8 +6,8 @@ from aiogram.types import CallbackQuery, LabeledPrice, Message, PreCheckoutQuery
 from animecards.backend.bot.keyboards.data.vip import BuyVipCallback
 from animecards.backend.bot.keyboards.vip import vip_kb
 from animecards.backend.bot.messages.vip import MAIN
-from animecards.backend.bot.settings import Settings as settings
 from animecards.backend.services.vipservice import VipService
+from animecards.backend.settings import Settings as settings
 
 logger = logging.getLogger(__name__)
 

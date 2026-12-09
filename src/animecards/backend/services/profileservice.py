@@ -16,8 +16,8 @@ class ProfileService(Service):
         if session is not None:
             return await self._get_title(session, user_id)
 
-        async with self.session() as session:
-            return await self._get_title(session, user_id)
+        async with self.session() as db_session:
+            return await self._get_title(db_session, user_id)
 
     async def _get_title(self, session: AsyncSession, user_id: int) -> Title | None:
         profile = await ProfileRepository(session).find_by_id(user_id)
@@ -35,8 +35,8 @@ class ProfileService(Service):
         if session is not None:
             return await self._set_title(session, user_id, title_id)
 
-        async with self.session() as session:
-            return await self._set_title(session, user_id, title_id)
+        async with self.session() as db_session:
+            return await self._set_title(db_session, user_id, title_id)
 
     async def _set_title(
         self, session: AsyncSession, user_id: int, title_id: int | None

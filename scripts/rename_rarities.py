@@ -1,4 +1,3 @@
-#!/usr/bin/env python3
 """Rename legacy rarity labels and merge Limited into SSR."""
 
 from __future__ import annotations

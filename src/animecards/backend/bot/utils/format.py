@@ -1,10 +1,14 @@
 from collections import Counter
 
+from animecards.backend.services.gachaservice import CardsResult
 from animecards.database.models.cards import Card
+from animecards.schemas.titles import TitleBuffs
 
 
-def format_cards_to_lines(cards: list[tuple[Card, bool]]):
+def format_cards_to_lines(cards: CardsResult):
 
+    # Считаем именно CardsResult: его __iter__ отдаёт пары (card, shiny),
+    # а итерация по .cards раскладывает pydantic-модели как (имя_поля, значение).
     counter = Counter(cards)
 
     lines = []
@@ -37,22 +41,22 @@ def format_card(card: Card, shiny: bool):
     return text if not shiny else text + "✨ Shiny"
 
 
-def format_title_buffs(buffs: dict) -> str:
+def format_title_buffs(buffs: TitleBuffs) -> str:
     lines: list[str] = []
-    if buffs.get("time_skip"):
+    if buffs.time_skip:
         lines.append(
-            f"⌛ Бонус на время открытия: {'+' if buffs['time_skip'] >= 0 else '-'}{abs(round(buffs['time_skip'], 3))} мин."
+            f"⌛ Бонус на время открытия: {'+' if buffs.time_skip >= 0 else '-'}{abs(round(buffs.time_skip, 3))} мин."
         )
-    if buffs.get("yen_boost"):
+    if buffs.yen_boost:
         lines.append(
-            f"💰 Бонус к йенам: {'+' if buffs['yen_boost'] >= 0 else '-'}{int(buffs['yen_boost'] * 100)}%"
+            f"💰 Бонус к йенам: {'+' if buffs.yen_boost >= 0 else '-'}{int(buffs.yen_boost * 100)}%"
         )
-    if buffs.get("luck_boost"):
+    if buffs.luck_boost:
         lines.append(
-            f"🍀 Бонус к удаче: {'+' if buffs['luck_boost'] >= 0 else '-'}{int(buffs['luck_boost'] * 100)}%"
+            f"🍀 Бонус к удаче: {'+' if buffs.luck_boost >= 0 else '-'}{int(buffs.luck_boost * 100)}%"
         )
-    if buffs.get("shiny_boost"):
+    if buffs.shiny_boost:
         lines.append(
-            f"✨ Бонус к шайни: {'+' if buffs['shiny_boost'] >= 0 else '-'}{int(buffs['shiny_boost'] * 100)}%"
+            f"✨ Бонус к шайни: {'+' if buffs.shiny_boost >= 0 else '-'}{int(buffs.shiny_boost * 100)}%"
         )
     return "\n".join(lines) if lines else "Нет активных бонусов"

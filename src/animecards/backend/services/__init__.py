@@ -1,6 +1,5 @@
 from .bannerservice import BannerService
 from .cardservice import CardService
-from .gachahistoryservice import GachaHistoryService
 from .gachaservice import GachaService
 from .inventoryservice import InventoryService
 from .itemservice import ItemService
@@ -14,7 +13,6 @@ from .verseservice import VerseService
 __all__ = [
     "BannerService",
     "CardService",
-    "GachaHistoryService",
     "GachaService",
     "InventoryService",
     "ItemService",

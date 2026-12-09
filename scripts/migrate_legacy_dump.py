@@ -1,4 +1,3 @@
-#!/usr/bin/env python3
 """Migrate users, cards, verses, and titles from the legacy PostgreSQL dump."""
 
 from __future__ import annotations

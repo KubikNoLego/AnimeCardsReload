@@ -2,6 +2,8 @@ from enum import Enum
 
 from pydantic import BaseModel, Field
 
+from animecards.database.models.types import CardType
+
 
 class PaginationState(BaseModel):
     page: int = Field(default=0, ge=0)
@@ -37,9 +39,22 @@ class UserCardState(PaginationState):
 
     rarity: int | None = Field(default=None, ge=1)
     verse: int | None = Field(default=None, ge=1)
+    card_type: CardType | None = Field(default=None)
+    shiny: bool = Field(default=False)  # только shiny-карты
 
     sort_by: UserCardSortEnum = UserCardSortEnum.OBTAINED
     sort_order: OrderEnum = OrderEnum.DESC
+
+
+class SeasonalCardState(UserCardState):
+    """Состояние пагинации только по сезонным картам пользователя.
+
+    Остальное наследуется от ``UserCardState`` (по одной карте на
+    страницу, как в обычном инвентаре карт); ``card_type`` зафиксирован
+    и выживает после сброса фильтров.
+    """
+
+    card_type: CardType = CardType.SEASONAL
 
 
 class ItemState(PaginationState):

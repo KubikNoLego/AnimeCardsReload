@@ -36,6 +36,10 @@ class InventoryService(Service):
             stmt = stmt.where(Card.rarity_id == filters.rarity)
         if filters.verse is not None:
             stmt = stmt.where(Card.verse_id == filters.verse)
+        if filters.card_type is not None:
+            stmt = stmt.where(Card.card_type == filters.card_type)
+        if filters.shiny:
+            stmt = stmt.where(UserCard.shiny.is_(True))
 
         async with self.session() as session:
             result = await session.execute(stmt)
@@ -57,6 +61,10 @@ class InventoryService(Service):
             stmt = stmt.where(Card.rarity_id == filters.rarity)
         if filters.verse is not None:
             stmt = stmt.where(Card.verse_id == filters.verse)
+        if filters.card_type is not None:
+            stmt = stmt.where(Card.card_type == filters.card_type)
+        if filters.shiny:
+            stmt = stmt.where(UserCard.shiny.is_(True))
 
         if filters.sort_by.value == "quantity":
             sort_column = UserCard.quantity

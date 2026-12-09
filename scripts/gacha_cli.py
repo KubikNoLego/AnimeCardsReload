@@ -1,4 +1,3 @@
-#!/usr/bin/env python3
 """Интерактивная проверка гачи и реальное тестовое открытие баннера."""
 
 from __future__ import annotations
@@ -19,9 +18,8 @@ from animecards.backend.services.buffsservice import UserBuffs
 ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT / "src"))
 
-from animecards.backend.bot.utils.settings import Settings
 from animecards.backend.services.bannerservice import BannerService
-from animecards.backend.services.gachaservice import GachaService
+from animecards.backend.services.gachaservice import GACHA_CONFIG, GachaService
 from animecards.database.models import Banner, BannerPity, Card, Rarity
 
 ENV_FILE = ROOT / "src" / "animecards" / "backend" / ".env"
@@ -90,8 +88,6 @@ def _simulate_opening(
     has_duplicator: bool,
 ) -> None:
     available_rarities = _rarities_in_pool(pool)
-    configured_rarities = gacha.rarities
-    gacha.rarities = available_rarities
     pity = BannerPity(
         user_id=0,
         banner_id=0,
@@ -101,37 +97,29 @@ def _simulate_opening(
     )
 
     guarantees = (
-        (pity.s, Settings.gacha.pity_s, Settings.rarities.get("S", 3)),
-        (pity.sr, Settings.gacha.pity_sr, Settings.rarities.get("SR", 4)),
-        (pity.ssr, Settings.gacha.pity_ssr, Settings.rarities.get("SSR", 5)),
+        (pity.s, GACHA_CONFIG.pity_s, GACHA_CONFIG.rarity_s),
+        (pity.sr, GACHA_CONFIG.pity_sr, GACHA_CONFIG.rarity_sr),
+        (pity.ssr, GACHA_CONFIG.pity_ssr, GACHA_CONFIG.rarity_ssr),
     )
-    try:
-        for current, threshold, rarity_id in guarantees:
-            if current == threshold and rarity_id not in available_rarities:
-                raise LookupError(
-                    f"Pity гарантирует редкость id={rarity_id}, "
-                    "но карт этой редкости нет в пуле."
-                )
 
-        rarity = gacha.select_rarity(pity)
-        selected_cards = gacha.select_cards(
-            pool,
-            [rarity],
-            has_duplicator=has_duplicator,
-        )
-    finally:
-        gacha.rarities = configured_rarities
+    for current, threshold, rarity_id in guarantees:
+        if current == threshold and rarity_id not in available_rarities:
+            raise LookupError(
+                f"Pity гарантирует редкость id={rarity_id}, "
+                "но карт этой редкости нет в пуле."
+            )
 
-    pity.ssr += 1
-    pity.sr += 1
-    pity.s += 1
-    pity_field = {
-        Settings.rarities.get("S", 3): "s",
-        Settings.rarities.get("SR", 4): "sr",
-        Settings.rarities.get("SSR", 5): "ssr",
-    }.get(rarity.id)
-    if pity_field:
-        setattr(pity, pity_field, 0)
+    pity.update()
+    rarity = gacha.draw_service.select_rarity(
+        available_rarities,
+        pity,
+        UserBuffs(),
+    )
+    selected_cards = gacha.draw_service.select_cards(
+        pool,
+        [rarity],
+        UserBuffs(duplicator=has_duplicator),
+    )
 
     print(f"\nРезультат тестового открытия — {rarity.name}:")
     for card, shiny in selected_cards:
@@ -164,8 +152,8 @@ async def _run_menu(database_url: str) -> None:
         banner_by_id = {banner.id: banner for banner in banners}
         selected_banner: Banner | None = None
         pool: list[Card] = []
-        rarity_by_id: dict[int, Rarity] = {}
-        gacha.rarities = {rarity.id: rarity for rarity in rarities}
+        rarity_by_id = _rarities_in_pool(pool)
+        all_rarities = {rarity.id: rarity for rarity in rarities}
 
         while True:
             current = (
@@ -226,10 +214,10 @@ async def _run_menu(database_url: str) -> None:
                     print("В выбранном пуле нет такой редкости.")
                     continue
                 duplicator = input("Использовать дубликатор? [y/N]: ").strip().lower()
-                selected = gacha.select_cards(
+                selected = gacha.draw_service.select_cards(
                     pool,
                     [rarity],
-                    has_duplicator=duplicator in {"y", "yes", "д", "да"},
+                    UserBuffs(duplicator=duplicator in {"y", "yes", "д", "да"}),
                 )
                 print("Результат выбора:")
                 for card, shiny in selected:
@@ -253,7 +241,9 @@ async def _run_menu(database_url: str) -> None:
                     sr=sr,
                     s=s,
                 )
-                rarity = gacha.select_rarity(pity)
+                rarity = gacha.draw_service.select_rarity(
+                    all_rarities, pity, UserBuffs()
+                )
                 print(
                     f"Выбрана редкость: {rarity.name}. "
                     f"Счётчики после выбора: SSR={pity.ssr}, "
@@ -268,12 +258,12 @@ async def _run_menu(database_url: str) -> None:
                 if trials is None:
                     continue
                 shiny_count = sum(
-                    gacha.select_shiny(UserBuffs()) for _ in range(trials)
+                    gacha.draw_service.select_shiny(UserBuffs()) for _ in range(trials)
                 )
                 percentage = shiny_count / trials * 100
                 print(
                     f"Shiny: {shiny_count}/{trials} ({percentage:.2f}%), "
-                    f"заданный шанс: {Settings.gacha.shiny_chance:.2%}."
+                    f"заданный шанс: {GACHA_CONFIG.shiny_chance:.2%}."
                 )
                 continue
 
@@ -326,22 +316,19 @@ async def _run_menu(database_url: str) -> None:
                     print("Открытие отменено.")
                     continue
                 try:
-                    yens, bonus, buff_yens, cards = await gacha.open_banner(
+                    result = await gacha.open_banner(
                         selected_banner.id, user_id, amount
                     )
                 except (LookupError, ValueError) as error:
                     print(f"Не удалось открыть баннер: {error}")
                     continue
-                print(f"\nОткрытие завершено: карт — {len(cards)}.")
-                for card, shiny in cards:
+                print(f"\nОткрытие завершено: карт — {len(result.cards)}.")
+                for card, shiny in result:
                     _print_card(card, shiny)
                 print(
-                    f"Награда: {yens} ¥, бонус от баффа: {buff_yens} ¥, бонус: {bonus} ¥."
+                    f"Награда: {result.base_yens} ¥, бонус от баффа: {result.buff_yens} ¥."
                 )
-                print(
-                    "Карты и pity сохранены. Баланс пользователя "
-                    "этот метод не изменяет."
-                )
+                print("Карты, pity и баланс пользователя сохранены.")
                 continue
 
             print("Неизвестный пункт меню.")

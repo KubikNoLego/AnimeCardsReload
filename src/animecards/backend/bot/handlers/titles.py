@@ -8,9 +8,8 @@ from animecards.backend.bot.keyboards.titles import (
 )
 from animecards.backend.bot.messages.titles import MAIN
 from animecards.backend.bot.middlewares.throttling import ThrottlingMiddleware
-from animecards.backend.bot.settings import Settings
 from animecards.backend.bot.utils.format import format_title_buffs
-from animecards.backend.services.gachaservice import GachaService
+from animecards.backend.services.gachaservice import GACHA_CONFIG, GachaService
 from animecards.backend.services.profileservice import ProfileService
 
 router = Router()
@@ -29,7 +28,7 @@ async def _(callback: CallbackQuery, profile_service: ProfileService):
         MAIN.format(
             title=title.name,
             buffs=format_title_buffs(title.buffs),
-            cost=Settings.gacha.title_open_cost,
+            cost=GACHA_CONFIG.title_open_cost,
         ),
         reply_markup=title_shop_keyboard(),
     )

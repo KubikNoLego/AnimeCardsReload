@@ -1,4 +1,3 @@
-#!/usr/bin/env python3
 """Rename legacy database tables to the current model naming convention."""
 
 from __future__ import annotations

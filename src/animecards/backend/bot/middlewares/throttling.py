@@ -82,7 +82,8 @@ class ThrottlingMiddleware(BaseMiddleware):
 
                     try:
                         await notify.delete()
-                    except Exception as exc:
+                    # Telegram мог удалить это уведомление самостоятельно.
+                    except Exception as exc:  # noqa: BLE001
                         logger.debug(
                             "Не удалось удалить уведомление: user=%s error=%s",
                             user_id,

@@ -1,4 +1,3 @@
-#!/usr/bin/env python3
 """Интерактивное добавление карт из папки вселенной в базу данных."""
 
 from __future__ import annotations

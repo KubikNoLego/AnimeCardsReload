@@ -13,10 +13,10 @@ from animecards.backend.bot.messages import referral
 from animecards.backend.bot.messages.profile import BUFFS
 from animecards.backend.bot.services import ProfileImageService
 from animecards.backend.bot.services.referral import ReferralImageService
-from animecards.backend.bot.settings import Settings
 from animecards.backend.bot.utils.user_avatar import download_avatar
 from animecards.backend.services.buffsservice import BuffsService
 from animecards.backend.services.referralservice import ReferralService
+from animecards.backend.settings import Settings
 
 logger = logging.getLogger(__name__)
 
@@ -31,7 +31,7 @@ async def _send_profile_message(
     with_keyboard: bool = False,
 ):
     with TemporaryDirectory(prefix="animecards_avatar_") as tmpdir:
-        avatar_path = await download_avatar(message.bot, user_id, Path(tmpdir))
+        avatar_path = await download_avatar(message.bot, user_id, Path(tmpdir))  # pyright: ignore[reportArgumentType]
 
         image, caption = await profile_service.get_profile_card(
             user_id,
@@ -98,8 +98,8 @@ async def _(
 
     user = callback.from_user
     with TemporaryDirectory(prefix="animecards_avatar_") as tmpdir:
-        avatar = await download_avatar(callback.bot, user.id, Path(tmpdir))
-        referral_link = referral_service.get_referral_link(bot_username, user.id)
+        avatar = await download_avatar(callback.bot, user.id, Path(tmpdir))  # pyright: ignore[reportArgumentType]
+        referral_link = referral_service.get_referral_link(bot_username, user.id)  # pyright: ignore[reportArgumentType]
         try:
             qr_image = await referral_image_service.create_qr_image(
                 user_id=user.id,

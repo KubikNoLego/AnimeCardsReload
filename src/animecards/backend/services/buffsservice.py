@@ -6,8 +6,8 @@ from sqlalchemy import select
 from sqlalchemy.ext.asyncio import AsyncSession
 from sqlalchemy.orm import lazyload
 
-from animecards.backend.bot.settings import Settings
 from animecards.backend.services.abstract import Service
+from animecards.backend.settings import Settings
 from animecards.database.models.items import Item, UserItem
 from animecards.database.models.titles import Title
 from animecards.database.models.users import Profile, VipSubscription
@@ -31,9 +31,11 @@ class UserBuffs:
             [
                 f"🍀 Бонус на удачу: {self.format_percent(self.luck - 1)}",
                 f"👝 Бонус на ¥: {self.format_percent(self.yen - 1)}",
-                f"⌛ Бонус на время открытия: "
-                f"{'+' if self.cooldown <= 0 else '-'}"
-                f"{abs(round(self.cooldown, 3))} мин.",
+                (
+                    f"⌛ Бонус на время открытия: "
+                    f"{'+' if self.cooldown <= 0 else '-'}"
+                    f"{abs(round(self.cooldown, 3))} мин."
+                ),
                 f"🎫 Дубликатор: {'✅' if self.duplicator else '❎'}",
                 f"✨ Shiny-бонус: {self.format_percent(self.shiny)}",
             ]
@@ -47,8 +49,8 @@ class BuffsService(Service):
         if session is not None:
             return await self._get_buffs(session, user_id)
 
-        async with self.session() as session:
-            return await self._get_buffs(session, user_id)
+        async with self.session() as db_session:
+            return await self._get_buffs(db_session, user_id)
 
     async def _get_buffs(self, session: AsyncSession, user_id: int) -> UserBuffs:
         buffs = UserBuffs()
@@ -107,11 +109,10 @@ class BuffsService(Service):
         if "duplicator" in active_item_codes:
             buffs.duplicator = True
 
-        if user_vip:
-            if Settings.vip is not None:
-                vip = Settings.vip
-                buffs.luck += vip.luck_bonus
-                buffs.yen += vip.yen_bonus_percent
-                buffs.cooldown -= vip.standard_banner_time_reduction
+        if user_vip and Settings.vip is not None:
+            vip = Settings.vip
+            buffs.luck += vip.luck_bonus
+            buffs.yen += vip.yen_bonus_percent
+            buffs.cooldown -= vip.standard_banner_time_reduction
 
         return buffs

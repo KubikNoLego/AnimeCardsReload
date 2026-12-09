@@ -48,8 +48,8 @@ class BannerService(Service):
         if session is not None:
             return await self._get_card_pool(session, banner)
 
-        async with self.session() as session:
-            return await self._get_card_pool(session, banner)
+        async with self.session() as db_session:
+            return await self._get_card_pool(db_session, banner)
 
     async def _get_card_pool(self, session: AsyncSession, banner: Banner) -> list[Card]:
         if banner.id != self.STANDARD_BANNER_ID:

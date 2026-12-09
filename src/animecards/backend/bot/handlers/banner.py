@@ -19,15 +19,15 @@ from animecards.backend.bot.messages.banners import (
 )
 from animecards.backend.bot.middlewares.throttling import ThrottlingMiddleware
 from animecards.backend.bot.services import BannerImageService
-from animecards.backend.bot.settings import Settings as settings
 from animecards.backend.bot.utils.format import format_cards_to_lines
 from animecards.backend.bot.utils.time_format import next_open
 from animecards.backend.expections import EconomyError
 from animecards.backend.services import SeasonService
 from animecards.backend.services.bannerservice import BannerService
-from animecards.backend.services.gachaservice import GachaService
+from animecards.backend.services.gachaservice import GACHA_CONFIG, GachaService
 from animecards.backend.services.userservice import UserService
 from animecards.backend.services.verseservice import VerseService
+from animecards.backend.settings import Settings
 from animecards.database.models.banners import BannerPity
 
 logger = logging.getLogger(__name__)
@@ -43,9 +43,9 @@ router.callback_query.middleware(
 
 def format_pity(pity: BannerPity):
     pities_text = ""
-    pities_text += f"<b>S {pity.s} / {settings.gacha.pity_s}</b>"
-    pities_text += f"\n<b>SR {pity.sr} / {settings.gacha.pity_sr}</b>"
-    pities_text += f"\n<b>SSR {pity.ssr} / {settings.gacha.pity_ssr}</b>"
+    pities_text += f"<b>S {pity.s} / {GACHA_CONFIG.pity_s}</b>"
+    pities_text += f"\n<b>SR {pity.sr} / {GACHA_CONFIG.pity_sr}</b>"
+    pities_text += f"\n<b>SSR {pity.ssr} / {GACHA_CONFIG.pity_ssr}</b>"
     return pities_text
 
 
@@ -59,8 +59,8 @@ async def _(message: Message, season_service: SeasonService):
 
     await message.answer(
         BANNERS.format(
-            shiny_chance=settings.gacha.shiny_chance * 100,
-            open_cost=settings.gacha.open_cost,
+            shiny_chance=GACHA_CONFIG.shiny_chance * 100,
+            open_cost=GACHA_CONFIG.open_cost,
         ),
         reply_markup=banners_kb(banners),
     )
@@ -117,15 +117,15 @@ async def _(
         pities=formated_pity,
         free_spins=0,
         cost=(
-            settings.gacha.open_cost
+            GACHA_CONFIG.open_cost
             if not user.vip
-            else f"<s>{settings.gacha.open_cost}</s> {int(settings.gacha.open_cost * (1 - settings.vip.seasonal_banner_discount))}"
+            else f"<s>{GACHA_CONFIG.open_cost}</s> {int(GACHA_CONFIG.open_cost * (1 - Settings.vip.seasonal_banner_discount))}"
         ),
     )
 
     keyboard = open_banner(banner_id, 1, 10)
 
-    if banner.image:
+    if banner.image_path:
         await callback.message.answer_photo(
             photo=FSInputFile(banner.image_path), caption=text, reply_markup=keyboard
         )
@@ -162,7 +162,7 @@ async def _(
         callback.from_user.id,
         amount,
     ):
-        if banner_id == settings.gacha.standard_banner_id:
+        if banner_id == GACHA_CONFIG.standard_banner_id:
             answer = "Стандартный баннер пока недоступен"
         else:
             answer = str(EconomyError("Недостаточно йен"))
@@ -170,7 +170,7 @@ async def _(
         return
 
     try:
-        yens, bonus_from_yen_boost, bonus, cards = await gacha_service.open_banner(
+        gacha_result = await gacha_service.open_banner(
             banner_id, callback.from_user.id, amount
         )
     except ValueError as error:
@@ -187,21 +187,21 @@ async def _(
     await callback.answer("Создаём изображение с результатами...")
 
     text = OPEN_RESULT.format(
-        cards=format_cards_to_lines(cards),
+        cards=format_cards_to_lines(gacha_result.cards),
         pities=(
-            f"SSR - {pity.ssr} / {settings.gacha.pity_ssr}\n"
-            + f"SR - {pity.sr} / {settings.gacha.pity_sr}\n"
-            + f"S - {pity.s} / {settings.gacha.pity_s}\n"
+            f"SSR - {pity.ssr} / {GACHA_CONFIG.pity_ssr}\n"
+            + f"SR - {pity.sr} / {GACHA_CONFIG.pity_sr}\n"
+            + f"S - {pity.s} / {GACHA_CONFIG.pity_s}\n"
         ),
-        yens=yens + bonus_from_yen_boost,
-        bonus=bonus,
+        yens=gacha_result.base_yens,
+        bonus=gacha_result.buff_yens,
     )
 
     try:
         picture = await banner_image_service.get_cards_picture(
             user_id=callback.from_user.id,
             banner_name=banner.name,
-            cards=cards,
+            cards=gacha_result.cards,
             pity=pity,
         )
     except HTTPError:

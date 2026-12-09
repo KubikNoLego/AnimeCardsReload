@@ -85,7 +85,7 @@ class UserSeasonRepository(Repository):
         contribution: int = 0,
         opens: int = 0,
     ) -> UserSeason:
-        entry = await self.get_or_create(user_id, season_id)
+        await self.get_or_create(user_id, season_id)
 
         stmt = (
             update(self.model)

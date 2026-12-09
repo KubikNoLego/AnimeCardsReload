@@ -5,8 +5,8 @@ from unittest.mock import AsyncMock, MagicMock
 
 import pytest
 
-from animecards.backend.bot.settings import Settings
-from animecards.backend.services.gachaservice import GachaService
+from animecards.backend.services.gachaservice import GACHA_CONFIG, GachaService
+from animecards.backend.settings import Settings
 
 
 def make_service(user: SimpleNamespace, banner_id: int) -> GachaService:
@@ -24,9 +24,27 @@ def make_service(user: SimpleNamespace, banner_id: int) -> GachaService:
 
 @pytest.mark.asyncio
 async def test_season_banner_requires_cost_for_each_open() -> None:
-    cost = Settings.gacha.open_cost
+    cost = GACHA_CONFIG.open_cost
     service = make_service(
-        SimpleNamespace(balance=cost * 2, next_open_at=None),
+        SimpleNamespace(balance=cost * 2, next_open_at=None, vip=None),
+        banner_id=2,
+    )
+
+    assert await service.check_req(2, 1, amount=2)
+    assert not await service.check_req(2, 1, amount=3)
+
+
+@pytest.mark.asyncio
+async def test_season_banner_vip_discount_lowers_required_cost() -> None:
+    discounted = int(
+        GACHA_CONFIG.open_cost * (1 - Settings.vip.seasonal_banner_discount)
+    )
+    service = make_service(
+        SimpleNamespace(
+            balance=discounted * 2,
+            next_open_at=None,
+            vip=SimpleNamespace(id=1),
+        ),
         banner_id=2,
     )
 
@@ -41,11 +59,11 @@ async def test_standard_banner_allows_one_open_when_cooldown_has_expired() -> No
             balance=0,
             next_open_at=datetime.now(UTC) - timedelta(seconds=1),
         ),
-        banner_id=Settings.gacha.standard_banner_id,
+        banner_id=GACHA_CONFIG.standard_banner_id,
     )
 
-    assert await service.check_req(Settings.gacha.standard_banner_id, 1)
-    assert not await service.check_req(Settings.gacha.standard_banner_id, 1, amount=2)
+    assert await service.check_req(GACHA_CONFIG.standard_banner_id, 1)
+    assert not await service.check_req(GACHA_CONFIG.standard_banner_id, 1, amount=2)
 
 
 @pytest.mark.asyncio
@@ -55,10 +73,10 @@ async def test_standard_banner_rejects_open_during_cooldown() -> None:
             balance=0,
             next_open_at=datetime.now(UTC) + timedelta(hours=1),
         ),
-        banner_id=Settings.gacha.standard_banner_id,
+        banner_id=GACHA_CONFIG.standard_banner_id,
     )
 
-    assert not await service.check_req(Settings.gacha.standard_banner_id, 1)
+    assert not await service.check_req(GACHA_CONFIG.standard_banner_id, 1)
 
 
 def test_standard_cooldown_depends_on_utc_weekday() -> None:

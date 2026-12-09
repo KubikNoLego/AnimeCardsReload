@@ -19,5 +19,5 @@ class RarityService(Service):
         if session is not None:
             return await RarityRepository(session).list_all()
 
-        async with self.session() as session:
-            return await RarityRepository(session).list_all()
+        async with self.session() as db_session:
+            return await RarityRepository(db_session).list_all()

@@ -12,9 +12,8 @@ from animecards.backend.bot.models.banner import (
 from animecards.backend.bot.models.banner import (
     Rarity as RenderRarity,
 )
-from animecards.backend.bot.settings import Settings
+from animecards.backend.services.gachaservice import GACHA_CONFIG, CardsResult
 from animecards.database.models.banners import BannerPity
-from animecards.database.models.cards import Card
 
 
 class BannerImageService:
@@ -25,7 +24,7 @@ class BannerImageService:
         self,
         user_id: int,
         banner_name: str,
-        cards: list[tuple[Card, bool]],
+        cards: CardsResult,
         pity: BannerPity,
     ) -> bytes:
         card_counts: Counter[tuple[int, bool]] = Counter(
@@ -70,17 +69,17 @@ class BannerImageService:
                 Pity(
                     name="S",
                     current=pity.s,
-                    maximum=Settings.gacha.pity_s,
+                    maximum=GACHA_CONFIG.pity_s,
                 ),
                 Pity(
                     name="SR",
                     current=pity.sr,
-                    maximum=Settings.gacha.pity_sr,
+                    maximum=GACHA_CONFIG.pity_sr,
                 ),
                 Pity(
                     name="SSR",
                     current=pity.ssr,
-                    maximum=Settings.gacha.pity_ssr,
+                    maximum=GACHA_CONFIG.pity_ssr,
                 ),
             ],
         )

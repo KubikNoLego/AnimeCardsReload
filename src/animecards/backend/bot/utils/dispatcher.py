@@ -12,6 +12,7 @@ from animecards.backend.bot.middlewares import (
     ThrottlingMiddleware,
     UpdateUserMiddleware,
 )
+from animecards.backend.bot.pagination import register_default_targets
 from animecards.backend.bot.services import (
     BannerImageService,
     ProfileImageService,
@@ -61,10 +62,13 @@ async def on_startup(
     dispatcher["verse_service"] = VerseService(sessionmaker)
     dispatcher["gacha_service"] = GachaService(sessionmaker)
     dispatcher["item_service"] = ItemService(sessionmaker)
-    dispatcher["inventory_service"] = InventoryService(sessionmaker)
+    inventory_service = InventoryService(sessionmaker)
+    dispatcher["inventory_service"] = inventory_service
     dispatcher["shop_service"] = ShopService(sessionmaker)
     dispatcher["pvp_deck_service"] = PvPDeckService(sessionmaker)
     dispatcher["sessionmaker"] = sessionmaker
+
+    register_default_targets(inventory_service)
 
     logger.info("Бот запущен, фабрика сессий БД инициализирована")
 

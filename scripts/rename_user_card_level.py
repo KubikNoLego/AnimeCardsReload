@@ -1,4 +1,3 @@
-#!/usr/bin/env python3
 """Rename the user_cards.level column to quantity."""
 
 from __future__ import annotations

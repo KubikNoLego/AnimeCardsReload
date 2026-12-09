@@ -1,6 +1,8 @@
+from typing import Any
+
 from aiogram import F, Router
 from aiogram.fsm.context import FSMContext
-from aiogram.types import CallbackQuery, FSInputFile, InputMediaPhoto
+from aiogram.types import CallbackQuery
 from pydantic import ValidationError
 
 from animecards.backend.bot.keyboards.data.pagination import (
@@ -17,14 +19,14 @@ from animecards.backend.bot.keyboards.pagination import (
     inventory_page_kb,
     inventory_sort_kb,
 )
-from animecards.backend.bot.models.pagination import (
-    ItemState,
-    TitleState,
-    UserCardState,
+from animecards.backend.bot.models.pagination import PaginationState
+from animecards.backend.bot.pagination import (
+    PaginationTarget,
+    RenderContext,
+    get_pagination_target,
+    pagination_targets,
 )
 from animecards.backend.bot.states.pagination import Pagination
-from animecards.backend.bot.utils.format import format_title_buffs
-from animecards.backend.services.inventoryservice import InventoryService
 from animecards.backend.services.profileservice import ProfileService
 from animecards.backend.services.rarityservice import RarityService
 from animecards.backend.services.verseservice import VerseService
@@ -32,108 +34,73 @@ from animecards.backend.services.verseservice import VerseService
 router = Router()
 
 
-PAGINATION_MODELS = {
-    "usercards": UserCardState,
-    "items": ItemState,
-    "titles": TitleState,
-}
+async def _resolve(
+    callback: CallbackQuery,
+    fsm: FSMContext,
+    category: str,
+) -> tuple[PaginationTarget[Any], PaginationState] | None:
+    """Находит цель по категории и восстанавливает её состояние из FSM.
+
+    При ошибке отвечает пользователю alert-ом и возвращает ``None``.
+    """
+    target = get_pagination_target(category)
+    if target is None:
+        await callback.answer("Неизвестный инвентарь", show_alert=True)
+        return None
+
+    try:
+        state = await target.load_state(await fsm.get_data())
+    except ValidationError:
+        await callback.answer("Ошибка параметров инвентаря", show_alert=True)
+        return None
+
+    return target, state
+
+
+async def _show_page(
+    callback: CallbackQuery,
+    fsm: FSMContext,
+    target: PaginationTarget[Any],
+    state: PaginationState,
+    notice: str | None = None,
+) -> None:
+    """Считает записи, ограничивает страницу, рисует её и сохраняет состояние."""
+    user_id = callback.from_user.id
+
+    total = await target.count(user_id, state)
+    total_pages = (total + state.per_page - 1) // state.per_page if total else 0
+    state.page = min(max(state.page, 0), max(total_pages - 1, 0))
+
+    entries = await target.fetch(user_id, state)
+
+    await fsm.set_state(Pagination.browsing)
+    await fsm.update_data(**{target.category: state.model_dump(mode="json")})
+
+    await target.render(
+        RenderContext(
+            callback=callback,
+            user_id=user_id,
+            state=state,
+            entries=entries,
+            total=total,
+            total_pages=total_pages,
+            reply_markup=inventory_page_kb(target, state.page, total_pages),
+        )
+    )
+
+    if notice:
+        await callback.answer(notice)
+    else:
+        await callback.answer()
 
 
 @router.callback_query(F.data == "inventory")
 async def _(callback: CallbackQuery):
     await callback.message.answer(
         text="Выберите инвентарь:",
-        reply_markup=inventories_kb(),
+        reply_markup=inventories_kb(pagination_targets()),
     )
     await callback.message.delete()
-    await callback.answer()
-
-
-async def render_inventory(
-    callback: CallbackQuery,
-    category: str,
-    filters: UserCardState | ItemState | TitleState,
-    inventory_service: InventoryService,
-    total: int,
-) -> None:
-    total_pages = (total + filters.per_page - 1) // filters.per_page
-    match category:
-        case "usercards":
-            if not isinstance(filters, UserCardState):
-                raise TypeError("Ожидается UserCardState")
-            usercards = await inventory_service.get_user_cards(
-                callback.from_user.id, filters
-            )
-            if not usercards:
-                await callback.message.edit_text(
-                    "🗃️ Инвентарь карт пуст.",
-                    reply_markup=inventory_page_kb(category, filters.page, total_pages),
-                )
-                return
-
-            usercard = usercards[0]
-            card = usercard.card
-            text = f"""<b>{card.name}</b>
-💰 Цена: <b>{card.price(usercard.shiny)} ¥</b>
-📦 Количество: <i>{usercard.quantity}</i>
-🌐 Вселенная: <blockquote>{card.verse.pretty_name}</blockquote>
-🎨 Редкость: <b>{card.rarity.name}</b>
-"""
-            media = InputMediaPhoto(
-                media=FSInputFile(card.icon_path(usercard.shiny)),
-                caption=text,
-                parse_mode="HTML",
-            )
-            reply_markup = inventory_page_kb(category, filters.page, total_pages)
-            if callback.message.photo:
-                await callback.message.edit_media(
-                    media=media,
-                    reply_markup=reply_markup,
-                )
-            else:
-                await callback.message.answer_photo(
-                    media.media,
-                    caption=text,
-                    parse_mode="HTML",
-                    reply_markup=reply_markup,
-                )
-                await callback.message.delete()
-            await callback.answer()
-            return
-        case "items":
-            entries = await inventory_service.get_user_items(
-                callback.from_user.id, filters
-            )
-            lines = [
-                f"{entry.item.name} × {entry.amount}"
-                f"{' (активен)' if entry.active else ''}"
-                for entry in entries
-            ]
-            title = "🔨 Предметы"
-        case "titles":
-            entries = await inventory_service.get_user_titles(
-                callback.from_user.id, filters
-            )
-            title = entries[0].title
-            await callback.message.edit_text(
-                f"👑 Титулы\n<b>{title.name}</b>\n<blockquote>{format_title_buffs(title.buffs)}</blockquote>",
-                reply_markup=inventory_page_kb(category, filters.page, total_pages),
-            )
-            await callback.answer()
-            return
-        case _:
-            await callback.answer("Неизвестный инвентарь", show_alert=True)
-            return
-
-    total_pages = (total + filters.per_page - 1) // filters.per_page
-    page_text = f" — страница {filters.page + 1}/{total_pages}" if total else ""
-    text = f"{title} ({total}){page_text}:\n\n" + (
-        "\n".join(lines) if lines else "Пусто"
-    )
-    await callback.message.edit_text(
-        text,
-        reply_markup=inventory_page_kb(category, filters.page, total_pages),
-    )
     await callback.answer()
 
 
@@ -142,97 +109,28 @@ async def pagination_handler(
     callback: CallbackQuery,
     callback_data: PaginationCallback,
     state: FSMContext,
-    inventory_service: InventoryService,
 ):
-    category = callback_data.category
+    resolved = await _resolve(callback, state, callback_data.category)
+    if resolved is None:
+        return
+    target, filters = resolved
+
     step = callback_data.step
+    filters.page = 0 if step == 0 else filters.page + step
 
-    model = PAGINATION_MODELS.get(category)
-
-    if model is None:
-        await callback.answer("Неизвестный инвентарь", show_alert=True)
-        return
-
-    data = await state.get_data()
-    saved_filters = data.get(category, {})
-
-    try:
-        filters = model.model_validate(saved_filters)
-    except ValidationError:
-        await callback.answer(
-            "Ошибка параметров инвентаря",
-            show_alert=True,
-        )
-        return
-
-    match category:
-        case "usercards":
-            total = await inventory_service.count_user_cards(
-                callback.from_user.id,
-                filters,
-            )
-        case "items":
-            total = await inventory_service.count_user_items(
-                callback.from_user.id,
-                filters,
-            )
-        case "titles":
-            total = await inventory_service.count_user_titles(
-                callback.from_user.id,
-                filters,
-            )
-
-    if total == 0:
-        filters.page = 0
-        await state.set_state(Pagination.browsing)
-        await state.update_data(**{category: filters.model_dump(mode="json")})
-        await render_inventory(
-            callback=callback,
-            category=category,
-            filters=filters,
-            inventory_service=inventory_service,
-            total=total,
-        )
-        await callback.answer("Ничего не найдено")
-        return
-
-    total_pages = (total + filters.per_page - 1) // filters.per_page
-
-    if step == 0:
-        filters.page = 0
-    else:
-        filters.page += step
-
-    filters.page = min(
-        max(filters.page, 0),
-        total_pages - 1,
-    )
-
-    await state.set_state(Pagination.browsing)
-
-    await state.update_data(**{category: filters.model_dump(mode="json")})
-
-    await render_inventory(
-        callback=callback,
-        category=category,
-        filters=filters,
-        inventory_service=inventory_service,
-        total=total,
-    )
+    await _show_page(callback, state, target, filters)
 
 
 @router.callback_query(SortCallback.filter())
 async def _(callback: CallbackQuery, callback_data: SortCallback, state: FSMContext):
-
-    category = callback_data.category
-
-    model = PAGINATION_MODELS.get(category)
-    data = await state.get_data()
-    filters = model.model_validate(data.get(category, {}))
+    resolved = await _resolve(callback, state, callback_data.category)
+    if resolved is None:
+        return
+    target, filters = resolved
 
     await callback.message.answer(
         "Выберите параметры сортировки",
-        reply_markup=inventory_sort_kb(category, filters),
+        reply_markup=inventory_sort_kb(target, filters),
     )
     await callback.message.delete()
     await callback.answer()
@@ -244,17 +142,12 @@ async def sort_change_handler(
     callback_data: PaginationSortChangeCallback,
     state: FSMContext,
 ):
-    category = callback_data.category
-    model = PAGINATION_MODELS.get(category)
-
-    if model is None:
-        await callback.answer("Неизвестный инвентарь", show_alert=True)
+    resolved = await _resolve(callback, state, callback_data.category)
+    if resolved is None:
         return
+    target, filters = resolved
 
-    data = await state.get_data()
-    filters = model.model_validate(data.get(category, {}))
-
-    current_value = getattr(filters, callback_data.field)
+    current_value = getattr(filters, callback_data.field, None)
 
     if current_value is not None:
         current_value = getattr(current_value, "value", current_value)
@@ -265,7 +158,6 @@ async def sort_change_handler(
 
     try:
         updated_data = filters.model_dump(mode="python")
-
         updated_data.update(
             {
                 callback_data.field: callback_data.value,
@@ -273,19 +165,16 @@ async def sort_change_handler(
             }
         )
 
-        filters = model.model_validate(updated_data)
-
-        filters = model.model_validate(filters.model_dump())
-
+        filters = target.state_model.model_validate(updated_data)
     except ValidationError:
         await callback.answer("Некорректная сортировка", show_alert=True)
         return
 
-    await state.update_data(**{category: filters.model_dump(mode="json")})
+    await state.update_data(**{target.category: filters.model_dump(mode="json")})
 
-    keyboard = inventory_sort_kb(category, filters)
-
-    await callback.message.edit_reply_markup(reply_markup=keyboard)
+    await callback.message.edit_reply_markup(
+        reply_markup=inventory_sort_kb(target, filters)
+    )
     await callback.answer()
 
 
@@ -299,7 +188,6 @@ async def _(
 ):
     category = callback_data.category
     field = callback_data.field
-    page = callback_data.page
 
     match field:
         case "rarity":
@@ -312,9 +200,9 @@ async def _(
 
     per_page = 8
     total = len(entries)
-    total_pages = (total + per_page - 1) // per_page
+    total_pages = (total + per_page - 1) // per_page if total else 0
 
-    page = max(0, min(page, total_pages - 1)) if total_pages else 0
+    page = max(0, min(callback_data.page, total_pages - 1)) if total_pages else 0
 
     entries = entries[page * per_page : (page + 1) * per_page]
 
@@ -339,41 +227,19 @@ async def reset_inventory_filters(
     callback: CallbackQuery,
     callback_data: PaginationResetCallback,
     state: FSMContext,
-    inventory_service: InventoryService,
 ):
-    category = callback_data.category
-    model = PAGINATION_MODELS[category]
+    target = get_pagination_target(callback_data.category)
+    if target is None:
+        await callback.answer("Неизвестный инвентарь", show_alert=True)
+        return
 
-    filters = model()
-
-    await state.update_data({category: filters.model_dump(mode="json")})
-
-    match category:
-        case "usercards":
-            total = await inventory_service.count_user_cards(
-                callback.from_user.id,
-                filters,
-            )
-        case "items":
-            total = await inventory_service.count_user_items(
-                callback.from_user.id,
-                filters,
-            )
-        case "titles":
-            total = await inventory_service.count_user_titles(
-                callback.from_user.id,
-                filters,
-            )
-
-    await render_inventory(
-        callback=callback,
-        category=category,
-        filters=filters,
-        inventory_service=inventory_service,
-        total=total,
+    await _show_page(
+        callback,
+        state,
+        target,
+        target.default_state(),
+        notice="Фильтры сброшены",
     )
-
-    await callback.answer("Фильтры сброшены")
 
 
 @router.callback_query(PaginationSelectCallback.filter())
@@ -382,44 +248,36 @@ async def _(
     callback_data: PaginationSelectCallback,
     state: FSMContext,
     profile_service: ProfileService,
-    inventory_service: InventoryService,
 ):
-    category, page = callback_data.category, callback_data.page
-
-    model = PAGINATION_MODELS.get(category)
-    if model is None:
-        await callback.answer("Неизвестный инвентарь", show_alert=True)
+    # Действие выбора работает для целей с кнопкой ``select_button``.
+    # Пока единственная цель с такой кнопкой — титулы: запись с позиции
+    # страницы становится титулом пользователя.
+    resolved = await _resolve(callback, state, callback_data.category)
+    if resolved is None:
         return
+    target, filters = resolved
 
-    data = await state.get_data()
-    filters = model.model_validate(data.get(category, {}))
+    filters.page = callback_data.page
 
-    filters.page = page
+    user_id = callback.from_user.id
 
-    total = await inventory_service.count_user_titles(callback.from_user.id, filters)
-
+    total = await target.count(user_id, filters)
     if total == 0:
-        await callback.answer("Не хватает предетов для выбора", show_alert=True)
+        await callback.answer("Не хватает предметов для выбора", show_alert=True)
         return
 
-    total_pages = total
+    total_pages = (total + filters.per_page - 1) // filters.per_page
+    filters.page = max(0, min(filters.page, total_pages - 1))
 
-    filters.page = max(0, min(page, total_pages - 1))
+    entries = await target.fetch(user_id, filters)
+    if not entries:
+        await callback.answer("Предмет не найден", show_alert=True)
+        return
 
-    match category:
-        case "titles":
-            titles = await inventory_service.get_user_titles(
-                callback.from_user.id, filters
-            )
+    title = entries[0].title
 
-            if not titles:
-                await callback.answer("Титул не найден", show_alert=True)
-                return
+    await profile_service.set_title(user_id, title.id)
 
-            title = titles[0].title
+    await callback.answer(f"Выбран титул: {title.name}")
 
-            await profile_service.set_title(callback.from_user.id, title.id)
-
-            await callback.answer(f"Выбран титул: {title.name}")
-
-            await callback.message.delete()
+    await callback.message.delete()

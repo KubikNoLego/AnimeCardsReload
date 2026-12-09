@@ -6,8 +6,8 @@ from aiogram.filters import Command
 from aiogram.types import Message
 
 from animecards.backend.bot.filters.private import Private
-from animecards.backend.bot.settings import Settings as settings
 from animecards.backend.services import UserService
+from animecards.backend.settings import Settings as settings
 
 from ..keyboards import main_kb
 from ..messages import start
