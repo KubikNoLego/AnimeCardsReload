@@ -1,7 +1,8 @@
 import logging
 from datetime import date
 
-from sqlalchemy import and_, select, update
+from sqlalchemy import and_, func, select, update
+from sqlalchemy.orm import selectinload
 
 from ..models import Season
 from ..models.users import UserSeason
@@ -27,6 +28,48 @@ class SeasonRepository(Repository):
         )
         result = await self.session.execute(stmt)
         return result.scalar_one_or_none()
+
+    async def mark_finished(self, season_id: int) -> bool:
+        """Идемпотентно помечает сезон завершённым.
+
+        Возвращает ``True``, если сезон ещё не был обработан (условный
+        UPDATE срабатывает один раз); иначе ``False``.
+        """
+        stmt = (
+            update(self.model)
+            .where(
+                self.model.id == season_id,
+                self.model.finished_at.is_(None),
+            )
+            .values(finished_at=func.now())
+        )
+        result = await self.session.execute(stmt)
+        return result.rowcount == 1
+
+    async def get_latest_finished(self) -> Season | None:
+        """Последний завершённый (обработанный) сезон по дате окончания."""
+        stmt = (
+            select(self.model)
+            .where(self.model.finished_at.is_not(None))
+            .order_by(self.model.ended_at.desc(), self.model.id.desc())
+            .limit(1)
+        )
+        result = await self.session.execute(stmt)
+        return result.scalar_one_or_none()
+
+    async def list_unfinished_ended(self, on_date: date | None = None) -> list[Season]:
+        """Сезоны, уже завершившиеся по дате, но ещё не обработанные."""
+        today = on_date or date.today()
+        stmt = (
+            select(self.model)
+            .where(
+                self.model.ended_at < today,
+                self.model.finished_at.is_(None),
+            )
+            .order_by(self.model.ended_at)
+        )
+        result = await self.session.execute(stmt)
+        return list(result.scalars().all())
 
     async def create_season(
         self,
@@ -122,5 +165,31 @@ class UserSeasonRepository(Repository):
             )
             .limit(limit)
         )
+        result = await self.session.execute(stmt)
+        return list(result.scalars().all())
+
+    async def leaderboard(
+        self, season_id: int, limit: int | None = None
+    ) -> list[UserSeason]:
+        """Рейтинг сезона только по победам (сортировка «1224» вычисляется выше).
+
+        Победители ничьих делят место; дополнительные показатели не
+        используются. Для стабильного порядка при равных победах
+        вторичная сортировка по ``user_id``.
+        """
+        stmt = (
+            select(self.model)
+            .where(
+                self.model.season_id == season_id,
+                self.model.wins > 0,
+            )
+            .options(selectinload(self.model.user))
+            .order_by(
+                self.model.wins.desc(),
+                self.model.user_id,
+            )
+        )
+        if limit is not None:
+            stmt = stmt.limit(limit)
         result = await self.session.execute(stmt)
         return list(result.scalars().all())

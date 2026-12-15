@@ -1,4 +1,3 @@
-
 from aiogram import F, Router
 from aiogram.types import CallbackQuery, Message
 
@@ -6,6 +5,7 @@ from animecards.backend.bot.keyboards.data.shop import DailyShopBuy
 from animecards.backend.bot.keyboards.shop import daily_shop_kb, shop_kb
 from animecards.backend.bot.messages.shop import SHOP
 from animecards.backend.bot.utils.shop_items import daily_shop_text
+from animecards.backend.exceptions import AnimeCardsError
 from animecards.backend.services.shopservice import ShopService
 
 router = Router()
@@ -48,8 +48,8 @@ async def _(
             callback.from_user.id,
             price=item.price,
         )
-    except ValueError as error:
-        await callback.answer(str(error), show_alert=True)
+    except AnimeCardsError as error:
+        await callback.answer(error.message, show_alert=True)
         return
 
     items = await shop_service.get_daily_items(callback.from_user.id)

@@ -38,11 +38,4 @@ class PaginationResetCallback(CallbackData, prefix="sort_reset"):
 
 
 class SeasonalCardSelectCallback(CallbackData, prefix="seasonalsel"):
-    """Выбор карты, отображённой на текущей странице сезонных карт.
-
-    Кнопка рисуется над пагинацией (``SeasonalCardsTarget.select_button``);
-    ``page`` — номер отображаемой страницы (по одной карте на страницу).
-    Логика выбора — в ``animecards.backend.bot.handlers.pvp``.
-    """
-
     page: int = 0

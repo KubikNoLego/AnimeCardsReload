@@ -19,6 +19,7 @@
 from abc import ABC, abstractmethod
 from collections.abc import Sequence
 from dataclasses import dataclass
+from html import escape
 from typing import Any, ClassVar, Literal
 
 from aiogram.filters.callback_data import CallbackData
@@ -33,6 +34,7 @@ from animecards.backend.bot.keyboards.data.pagination import (
     PaginationSelectCallback,
     SeasonalCardSelectCallback,
 )
+from animecards.backend.bot.keyboards.data.pvp import PvpCallback
 from animecards.backend.bot.models.pagination import (
     ItemState,
     PaginationState,
@@ -40,7 +42,10 @@ from animecards.backend.bot.models.pagination import (
     TitleState,
     UserCardState,
 )
-from animecards.backend.bot.utils.format import format_title_buffs
+from animecards.backend.bot.utils.format import (
+    format_ability_status,
+    format_title_buffs,
+)
 from animecards.backend.services.inventoryservice import InventoryService
 
 
@@ -127,6 +132,15 @@ class PaginationTarget[S: PaginationState](ABC):
         """
         return None
 
+    def page_back_button(self) -> CallbackData | None:
+        """Кнопка «Назад» на странице пагинации.
+
+        ``None`` — кнопка не рисуется. Подклассы переопределяют метод,
+        чтобы вернуть пользователя на предыдущий экран (например, из
+        выбора карт в PvP-колоду — обратно в колоду).
+        """
+        return None
+
     async def load_state(self, data: dict[str, Any]) -> S:
         """Восстанавливает состояние из FSM-хранилища."""
         return self.state_model.model_validate(data.get(self.category, {}))
@@ -198,11 +212,20 @@ class UserCardsTarget(PaginationTarget[UserCardState]):
         usercard = context.entries[0]
         card = usercard.card
 
+        # Статус умения карты: есть/нет, активно или заблокировано до shiny.
+        ability_block = ""
+        ability_line = format_ability_status(card, usercard.shiny)
+        if ability_line is not None:
+            ability_block = f"\n{ability_line}"
+            description = card.ability.description if card.ability else ""
+            if description:
+                ability_block += f"\n<blockquote>{escape(description)}</blockquote>"
+
         text = f"""<b>{card.name}</b>
 💰 Цена: <b>{card.price(usercard.shiny)} ¥</b>
 📦 Количество: <i>{usercard.quantity}</i>
 🌐 Вселенная: <blockquote>{card.verse.pretty_name}</blockquote>
-🎨 Редкость: <b>{card.rarity.name}</b>
+🎨 Редкость: <b>{card.rarity.name}</b>{ability_block}
 """
 
         media = InputMediaPhoto(
@@ -334,6 +357,10 @@ class SeasonalCardsTarget(UserCardsTarget):
 
     def select_button(self, page: int) -> CallbackData:
         return SeasonalCardSelectCallback(page=page)
+
+    def page_back_button(self) -> CallbackData:
+        """Возврат из выбора карт обратно в PvP-колоду."""
+        return PvpCallback(action="deck")
 
 
 def register_default_targets(inventory_service: InventoryService) -> None:

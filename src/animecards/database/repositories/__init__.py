@@ -1,10 +1,5 @@
 from .banner_repository import BannerPityRepository, BannerRepository
 from .card_repository import CardRepository
-from .clan_repository import (
-    ClanInvitationRepository,
-    ClanMemberRepository,
-    ClanRepository,
-)
 from .gacha_history_repository import GachaHistoryRepository
 from .item_repository import ItemRepository, UserItemRepository
 from .profile_repository import CollectionStats, ProfileRepository
@@ -18,6 +13,7 @@ from .pvp_repository import (
 from .rarity_repository import RarityRepository
 from .referral_repository import ReferralRepository
 from .season_repository import SeasonRepository, UserSeasonRepository
+from .season_result_repository import SeasonResultRepository
 from .shop_repository import DailyShopRepository
 from .title_repository import TitleRepository, UserTitleRepository
 from .trade_repository import TradeRepository
@@ -30,9 +26,6 @@ __all__ = [
     "BannerPityRepository",
     "BannerRepository",
     "CardRepository",
-    "ClanInvitationRepository",
-    "ClanMemberRepository",
-    "ClanRepository",
     "CollectionStats",
     "DailyShopRepository",
     "GachaHistoryRepository",
@@ -46,6 +39,7 @@ __all__ = [
     "RarityRepository",
     "ReferralRepository",
     "SeasonRepository",
+    "SeasonResultRepository",
     "TitleRepository",
     "TradeRepository",
     "UserCardsRepository",

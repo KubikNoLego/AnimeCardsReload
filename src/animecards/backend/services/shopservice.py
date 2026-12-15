@@ -3,7 +3,14 @@ from datetime import UTC, datetime, timedelta
 
 from sqlalchemy import select, update
 
-from animecards.backend.expections import InsufficientFundsError, UserNotFound
+from animecards.backend.exceptions import (
+    InsufficientFundsError,
+    ItemAlreadyPurchasedError,
+    ItemNotAvailableError,
+    PriceChangedError,
+    ShopItemNotFoundError,
+    UserNotFound,
+)
 from animecards.backend.services.abstract import Service
 from animecards.database.models import Item, User
 from animecards.database.repositories import (
@@ -71,11 +78,11 @@ class ShopService(Service):
                     code,
                     user_id,
                 )
-                raise ValueError("Такого предмета нет в магазине")
+                raise ShopItemNotFoundError(code)
             if item.price is None or item.price < 0:
-                raise ValueError("Этот предмет сейчас не продаётся")
+                raise ItemNotAvailableError(code)
             if price is not None and price != item.price:
-                raise ValueError("Цена предмета изменилась, откройте магазин заново")
+                raise PriceChangedError(shown_price=price, actual_price=item.price)
 
             price = item.price
             item_name = item.name
@@ -100,7 +107,7 @@ class ShopService(Service):
             try:
                 await purchases.add_purchase(user_id, item.id, shop_date)
             except ValueError as exc:
-                raise ValueError("Этот предмет уже был куплен вами сегодня") from exc
+                raise ItemAlreadyPurchasedError(item.id) from exc
 
         logger.info(
             "Покупка в магазине: user=%s item=%s price=%s",

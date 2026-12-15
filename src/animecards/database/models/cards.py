@@ -23,6 +23,7 @@ from .paths import CARDS_DIR
 from .types.enums import CardType
 
 if TYPE_CHECKING:
+    from .abilities import CardAbility
     from .pvp import PvPDeck
     from .titles import Title
     from .users import User
@@ -50,17 +51,38 @@ class Card(Base):
     shiny_icon: Mapped[str | None]
     droppable: Mapped[bool]
 
+    #: Умение карты для PvP (не более одного на карту).
+    ability_id: Mapped[int | None] = mapped_column(
+        ForeignKey("card_abilities.id", ondelete="SET NULL"),
+        nullable=True,
+        default=None,
+    )
+
     verse: Mapped[Verse] = relationship(
         "Verse", back_populates="cards", lazy="selectin"
     )
     rarity: Mapped[Rarity] = relationship(
         "Rarity", back_populates="cards", lazy="selectin"
     )
+    ability: Mapped[CardAbility | None] = relationship(
+        back_populates="cards", lazy="selectin"
+    )
     owners: Mapped[list[UserCard]] = relationship("UserCard", back_populates="card")
 
     @property
     def has_shiny(self) -> bool:
         return self.shiny_icon is not None
+
+    def is_ability_available(self, shiny: bool) -> bool:
+        """Активно ли умение карты на данном экземпляре.
+
+        Умение PvP-карты открывается только на shiny-экземпляре, если карта
+        вообще может быть shiny (имеет shiny-версию). Карта без shiny-версии
+        всегда считает умение доступным.
+        """
+        if not self.has_shiny:
+            return True
+        return shiny
 
     def price(self, shiny: bool) -> int:
         return self.value if not shiny else int(self.value * 1.5)
@@ -131,9 +153,7 @@ class UserCard(Base):
     )
 
     user: Mapped[User] = relationship("User", back_populates="inventory")
-    card: Mapped[Card] = relationship(
-        "Card", back_populates="owners", lazy="selectin"
-    )
+    card: Mapped[Card] = relationship("Card", back_populates="owners", lazy="selectin")
     deck: Mapped[PvPDeck] = relationship("PvPDeck", back_populates="usercard")
 
     __table_args__ = (

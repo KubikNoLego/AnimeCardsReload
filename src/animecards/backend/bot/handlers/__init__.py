@@ -1,22 +1,35 @@
-from aiogram import Dispatcher
+import importlib
+import logging
+import pkgutil
 
-from .banner import router as banner_router
-from .pagination import router as inv_router
-from .profile import router as profile_router
-from .pvp import router as pvp_router
-from .shop import router as shop_router
-from .start import router as start_router
-from .titles import router as titles_router
-from .vip import router as vip_router
+from aiogram import Dispatcher, Router
+
+logger = logging.getLogger(__name__)
 
 
 def setup_routers(dp: Dispatcher):
     """Подключает все роутера к диспетчеру."""
-    dp.include_router(start_router)
-    dp.include_router(profile_router)
-    dp.include_router(shop_router)
-    dp.include_router(banner_router)
-    dp.include_router(inv_router)
-    dp.include_router(titles_router)
-    dp.include_router(vip_router)
-    dp.include_router(pvp_router)
+
+    for module_info in pkgutil.iter_modules(__path__):
+        module_name = module_info.name
+
+        if module_name.startswith("_"):
+            continue
+
+        full_name = f"{__name__}.{module_name}"
+
+        try:
+            module = importlib.import_module(full_name)
+        except Exception:
+            logger.exception("Не удалось импортировать хендлер: %s", full_name)
+            continue
+
+        router = getattr(module, "router", None)
+
+        if not isinstance(router, Router):
+            logger.warning("В модуле %s отсутсвует Router", full_name)
+            continue
+
+        dp.include_router(router)
+
+        logger.info("Загружен роутер: %s", module_name)

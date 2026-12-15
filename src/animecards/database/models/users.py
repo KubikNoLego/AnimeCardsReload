@@ -4,18 +4,19 @@ from datetime import datetime
 from time import timezone
 from typing import TYPE_CHECKING
 
-from sqlalchemy import BigInteger, DateTime, ForeignKey, Integer, String
+from sqlalchemy import BigInteger, Boolean, DateTime, ForeignKey, Integer, String
 from sqlalchemy.orm import Mapped, mapped_column, relationship
 
 from .base import Base
 from .referrals import Referral
 
 if TYPE_CHECKING:
+    from .backgrounds import Background
     from .cards import UserCard
-    from .clans import Clan, ClanMember
     from .items import Item, UserItem
     from .promos import Promo
     from .pvp import PvPDeck
+    from .season_results import SeasonResult
     from .seasons import Season
     from .shop import DailyShopPurchase
     from .titles import Title, UserTitle
@@ -66,10 +67,6 @@ class User(Base):
         foreign_keys=[Referral.user_id],
         lazy="selectin",
     )
-    clan_member: Mapped[ClanMember] = relationship(
-        "ClanMember", back_populates="user", lazy="selectin", uselist=False
-    )
-
     used_promos: Mapped[list[Promo]] = relationship(
         "Promo", back_populates="used_by", secondary="promo_users"
     )
@@ -82,11 +79,9 @@ class User(Base):
         "UserSeason", back_populates="user"
     )
 
-    deck: Mapped[list[PvPDeck]] = relationship("PvPDeck", back_populates="user")
+    season_results: Mapped[list[SeasonResult]] = relationship(back_populates="user")
 
-    @property
-    def clan(self) -> Clan | None:
-        return self.clan_member.clan if self.clan_member else None
+    deck: Mapped[list[PvPDeck]] = relationship("PvPDeck", back_populates="user")
 
     @property
     def today_shop_purchases(self) -> set[Item]:
@@ -121,7 +116,7 @@ class VipSubscription(Base):
 
 
 class Profile(Base):
-    """Профиль игрока: титул и фон."""
+    """Профиль игрока: титул, фон, статус и витринная карта."""
 
     __tablename__ = "profiles"
 
@@ -136,6 +131,19 @@ class Profile(Base):
     title: Mapped[Title | None] = relationship(
         "Title", back_populates="owners", lazy="selectin"
     )
+
+    background_id: Mapped[int | None] = mapped_column(
+        ForeignKey("backgrounds.id", ondelete="SET NULL"), default=None
+    )
+    background: Mapped[Background | None] = relationship(
+        "Background", back_populates="profiles", lazy="selectin"
+    )
+    status: Mapped[str | None] = mapped_column(String(120), default=None)
+    favorite_card_id: Mapped[int | None] = mapped_column(
+        ForeignKey("user_cards.id", ondelete="SET NULL"), default=None
+    )
+    favorite_card: Mapped[UserCard | None] = relationship("UserCard", lazy="selectin")
+    is_public: Mapped[bool] = mapped_column(Boolean, default=True, nullable=False)
 
     joined: Mapped[datetime] = mapped_column(DateTime(timezone=True), nullable=False)
 

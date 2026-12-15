@@ -25,9 +25,6 @@ from animecards.database.models import (
     Base,
     Card,
     CardType,
-    Clan,
-    ClanInvitation,
-    ClanMember,
     Profile,
     Rarity,
     Title,
@@ -92,9 +89,6 @@ EMPTY_ONLY_TABLES = (
     Title,
     Profile,
     UserTitle,
-    Clan,
-    ClanMember,
-    ClanInvitation,
 )
 
 SEQUENCE_TABLES = (
@@ -651,7 +645,6 @@ async def _run(args: argparse.Namespace) -> None:
     print(
         "Migration complete: "
         + ", ".join(f"{table}={len(table_rows)}" for table, table_rows in rows.items())
-        + "; clans were not imported"
     )
 
 

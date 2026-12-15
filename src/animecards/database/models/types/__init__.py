@@ -1,4 +1,4 @@
-from .enums import CardType
+from .enums import CardType, PvpMatchStatus
 from .pydantic import PydanticType
 
-__all__ = ["CardType", "PydanticType"]
+__all__ = ["CardType", "PvpMatchStatus", "PydanticType"]

@@ -16,7 +16,6 @@ class CommonStats(BaseModel):
 
 
 class SeasonStats(BaseModel):
-    clan: str
     season_top: str
     win_loss: str
 

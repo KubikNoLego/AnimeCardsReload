@@ -8,3 +8,10 @@ class CardType(Enum):
 
     STANDARD = "Стандартная"
     SEASONAL = "Сезонная"
+
+
+class PvpMatchStatus(Enum):
+    """Состояние PvP-матча."""
+
+    IN_PROGRESS = "В процессе"
+    COMPLETED = "Завершён"

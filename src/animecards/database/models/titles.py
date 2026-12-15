@@ -33,9 +33,7 @@ class Title(Base):
     id: Mapped[int] = mapped_column(Integer, primary_key=True, autoincrement=True)
 
     title: Mapped[str] = mapped_column(String, nullable=False)
-    buffs: Mapped[TitleBuffs] = mapped_column(
-        PydanticType(TitleBuffs), nullable=False
-    )
+    buffs: Mapped[TitleBuffs] = mapped_column(PydanticType(TitleBuffs), nullable=False)
 
     rarity_id: Mapped[int] = mapped_column(Integer, ForeignKey("rarities.id"))
 
@@ -64,7 +62,7 @@ class Title(Base):
 
     @property
     def shiny_boost(self) -> float | None:
-        return self.buffs.luck_boost
+        return self.buffs.shiny_boost
 
     @property
     def name(self) -> str:

@@ -1,4 +1,5 @@
 from collections import Counter
+from html import escape
 
 from animecards.backend.services.gachaservice import CardsResult
 from animecards.database.models.cards import Card
@@ -39,6 +40,23 @@ def format_card(card: Card, shiny: bool):
         f"🗂️ Тип: <i>{card.card_type.value}</i>\n"
     )
     return text if not shiny else text + "✨ Shiny"
+
+
+def format_ability_status(card: Card, shiny: bool) -> str | None:
+    """Строка статуса умения карты для отображения.
+
+    ``None`` — у карты нет умения. Иначе — название умения со статусом
+    активно (✨) или заблокировано до shiny (🔒): умение PvP-карт
+    открывается только на shiny-экземпляре, если карта может быть shiny.
+    """
+    ability = card.ability
+    if ability is None:
+        return None
+
+    name = escape(ability.name)
+    if card.is_ability_available(shiny):
+        return f"✨ <b>Способность:</b> {name}"
+    return f"🔒 <b>Способность:</b> {name} (откроется на shiny)"
 
 
 def format_title_buffs(buffs: TitleBuffs) -> str:

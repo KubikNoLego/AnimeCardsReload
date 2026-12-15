@@ -6,7 +6,14 @@ from sqlalchemy import select
 from sqlalchemy.ext.asyncio import AsyncSession, async_sessionmaker
 from sqlalchemy.orm import lazyload, selectinload
 
-from animecards.backend.expections import InsufficientFundsError, UserNotFound
+from animecards.backend.exceptions import (
+    BannerNotFoundError,
+    InsufficientFundsError,
+    InvalidOpenAmountError,
+    StandardBannerCooldownError,
+    StandardBannerLimitError,
+    UserNotFound,
+)
 from animecards.backend.services.abstract import Service
 from animecards.backend.services.bannerservice import BannerService
 from animecards.backend.services.buffsservice import BuffsService
@@ -86,7 +93,7 @@ class GachaService(Service):
         amount: int = 1,
     ) -> GachaRewardResult:
         if amount < 1:
-            raise ValueError("Количество открытий должно быть больше нуля")
+            raise InvalidOpenAmountError(amount)
 
         async with self.session() as session:
             user = await self._get_user(session, user_id)
@@ -240,7 +247,7 @@ class GachaService(Service):
         )
 
         if banner is None:
-            raise LookupError(f"Баннер с id={banner_id} не найден")
+            raise BannerNotFoundError(banner_id)
 
         return banner
 
@@ -276,10 +283,10 @@ class GachaService(Service):
     ) -> None:
         if banner_id == self.config.standard_banner_id:
             if amount != 1:
-                raise ValueError("Стандартный баннер можно открыть только один раз")
+                raise StandardBannerLimitError(amount)
 
             if user.next_open_at is not None and self._as_utc(user.next_open_at) > now:
-                raise ValueError("Стандартный баннер пока недоступен")
+                raise StandardBannerCooldownError()
 
             user.next_open_at = now + self._standard_cooldown(now)
             return

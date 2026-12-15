@@ -4,7 +4,7 @@ from datetime import UTC, datetime
 from sqlalchemy import update
 from sqlalchemy.ext.asyncio import AsyncSession
 
-from animecards.backend.expections import UserNotFound
+from animecards.backend.exceptions import UserNotFound
 from animecards.database.models import Profile, User
 from animecards.database.repositories import UserRepository
 

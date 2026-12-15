@@ -1,5 +1,6 @@
 import logging
 
+from animecards.backend.exceptions import ItemNotFoundError
 from animecards.backend.services.abstract import Service
 from animecards.database.repositories import ItemRepository, UserItemRepository
 
@@ -42,7 +43,7 @@ class ItemService(Service):
                     code,
                     user_id,
                 )
-                raise ValueError(f"Предмет {code!r} не существует")
+                raise ItemNotFoundError(code)
 
             await UserItemRepository(session).add_amount(user_id, item.id, amount)
 
@@ -71,7 +72,7 @@ class ItemService(Service):
                     code,
                     user_id,
                 )
-                raise ValueError(f"Предмет {code!r} не существует")
+                raise ItemNotFoundError(code)
 
             await UserItemRepository(session).remove_amount(user_id, item.id, amount)
 
@@ -98,7 +99,7 @@ class ItemService(Service):
                     code,
                     user_id,
                 )
-                raise ValueError(f"Предмет {code!r} не существует")
+                raise ItemNotFoundError(code)
 
             await UserItemRepository(session).set_active(user_id, item.id, True)
 
@@ -113,7 +114,7 @@ class ItemService(Service):
                     code,
                     user_id,
                 )
-                raise ValueError(f"Предмет {code!r} не существует")
+                raise ItemNotFoundError(code)
 
             user_items = UserItemRepository(session)
             await user_items.set_active(user_id, item.id, False)

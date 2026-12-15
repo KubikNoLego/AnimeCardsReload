@@ -1,4 +1,5 @@
 import asyncio
+import contextlib
 
 from aiogram import Bot
 from aiogram.client.default import DefaultBotProperties
@@ -7,6 +8,7 @@ from aiogram.enums import ParseMode
 from animecards.backend.bot.handlers import setup_routers
 from animecards.backend.bot.utils.dispatcher import setup_dispatcher
 from animecards.backend.bot.utils.logger import setup_logger
+from animecards.backend.bot.utils.pvp_scheduler import run_pvp_scheduler
 from animecards.backend.config_reader import config
 from animecards.database.session import create_engine, create_sessionmaker, init_db
 
@@ -25,8 +27,14 @@ async def _run() -> None:
     dispatcher["sessionmaker"] = sessionmaker
     setup_routers(dispatcher)
 
-    await bot.delete_webhook(drop_pending_updates=True)
-    await dispatcher.start_polling(bot)
+    scheduler_task = asyncio.create_task(run_pvp_scheduler(bot, sessionmaker))
+    try:
+        await bot.delete_webhook(drop_pending_updates=True)
+        await dispatcher.start_polling(bot)
+    finally:
+        scheduler_task.cancel()
+        with contextlib.suppress(asyncio.CancelledError):
+            await scheduler_task
 
 
 def main() -> None:

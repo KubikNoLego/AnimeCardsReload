@@ -2,6 +2,12 @@ import pytest
 from sqlalchemy import select
 from sqlalchemy.ext.asyncio import async_sessionmaker, create_async_engine
 
+from animecards.backend.exceptions import (
+    InsufficientFundsError,
+    ItemAlreadyPurchasedError,
+    PriceChangedError,
+    ShopItemNotFoundError,
+)
 from animecards.backend.services.shopservice import ShopService
 from animecards.database.models import Base, Item, ItemUseType, User, UserItem
 
@@ -36,8 +42,10 @@ async def test_shop_purchase_charges_balance_and_is_limited_per_utc_day(
 
         result = await service.add_item("ticket", user_id=1)
         assert result == "Покупка успешна: Ticket"
-        with pytest.raises(ValueError, match="уже был куплен"):
+        with pytest.raises(ItemAlreadyPurchasedError, match="уже был куплен"):
             await service.add_item("ticket", user_id=1)
+        with pytest.raises(ShopItemNotFoundError):
+            await service.add_item("unknown", user_id=1)
         offers = await service.get_daily_items(user_id=1)
         assert [(item.code, purchased) for item, purchased in offers] == [
             ("ticket", True)
@@ -74,7 +82,7 @@ async def test_shop_purchase_rejects_price_not_matching_catalog_price(
                 )
             )
 
-        with pytest.raises(ValueError, match="Цена предмета изменилась"):
+        with pytest.raises(PriceChangedError, match="Цена предмета изменилась"):
             await ShopService(sessionmaker).add_item("ticket", user_id=1, price=1)
 
         async with sessionmaker() as session:
@@ -109,6 +117,9 @@ async def test_shop_purchase_rejects_insufficient_balance_without_changes(
                     use_type=ItemUseType.INSTANT,
                 )
             )
+
+        with pytest.raises(InsufficientFundsError):
+            await ShopService(sessionmaker).add_item("ticket", user_id=1)
 
         async with sessionmaker() as session:
             user = await session.get(User, 1)

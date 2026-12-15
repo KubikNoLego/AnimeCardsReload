@@ -21,7 +21,7 @@ from animecards.backend.bot.middlewares.throttling import ThrottlingMiddleware
 from animecards.backend.bot.services import BannerImageService
 from animecards.backend.bot.utils.format import format_cards_to_lines
 from animecards.backend.bot.utils.time_format import next_open
-from animecards.backend.expections import EconomyError
+from animecards.backend.exceptions import AnimeCardsError
 from animecards.backend.services import SeasonService
 from animecards.backend.services.bannerservice import BannerService
 from animecards.backend.services.gachaservice import GACHA_CONFIG, GachaService
@@ -165,7 +165,7 @@ async def _(
         if banner_id == GACHA_CONFIG.standard_banner_id:
             answer = "Стандартный баннер пока недоступен"
         else:
-            answer = str(EconomyError("Недостаточно йен"))
+            answer = "Недостаточно йен"
         await callback.answer(answer, show_alert=True)
         return
 
@@ -173,8 +173,8 @@ async def _(
         gacha_result = await gacha_service.open_banner(
             banner_id, callback.from_user.id, amount
         )
-    except ValueError as error:
-        await callback.answer(str(error), show_alert=True)
+    except AnimeCardsError as error:
+        await callback.answer(error.message, show_alert=True)
         return
 
     banner = next(banner for banner in active_banners if banner.id == banner_id)

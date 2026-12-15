@@ -5,11 +5,10 @@ PROFILE = """👤 <b>{username}</b>
 💰 Баланс: <b>{balance}</b> ¥
 🃏 Коллекция: <b>{collection_percentage}</b>
 💎 Ценность коллекции: <b>{collection_value}</b> ¥
-✨ Шайни: <b>{shiny}</b>\n"
+✨ Шайни: <b>{shiny}</b>
 ⏳ В игре: <b>{playtime}</b>
 
 🏰 Сезон: <b>{season_title}</b>
-🛡 Клан: <b>{clan}</b>
 🏆 Место в топе: <b>{season_top}</b>
 ⚔ Победы: <b>{win_loss}</b>
 """

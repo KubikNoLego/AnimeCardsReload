@@ -2,6 +2,7 @@ import pytest
 from sqlalchemy import select
 from sqlalchemy.ext.asyncio import async_sessionmaker, create_async_engine
 
+from animecards.backend.exceptions import ItemNotFoundError
 from animecards.backend.services.itemservice import ItemService
 from animecards.database.models import Item, ItemUseType, User, UserItem
 
@@ -45,7 +46,7 @@ async def test_item_service_inventory_operations(tmp_path) -> None:
         await service.remove(1, "luck")
         assert await service.get_amount("luck", 1) == 0
 
-        with pytest.raises(ValueError, match="не существует"):
+        with pytest.raises(ItemNotFoundError, match="не существует"):
             await service.add(1, "missing")
 
         with pytest.raises(ValueError, match="Количество"):

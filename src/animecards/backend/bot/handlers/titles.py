@@ -9,6 +9,7 @@ from animecards.backend.bot.keyboards.titles import (
 from animecards.backend.bot.messages.titles import MAIN
 from animecards.backend.bot.middlewares.throttling import ThrottlingMiddleware
 from animecards.backend.bot.utils.format import format_title_buffs
+from animecards.backend.exceptions import AnimeCardsError
 from animecards.backend.services.gachaservice import GACHA_CONFIG, GachaService
 from animecards.backend.services.profileservice import ProfileService
 
@@ -42,8 +43,12 @@ async def _(callback: CallbackQuery, profile_service: ProfileService):
 
 @router.callback_query(F.data == "open_title")
 async def _(callback: CallbackQuery, gacha_service: GachaService):
+    try:
+        title, is_new = await gacha_service.open_title(callback.from_user.id)
+    except AnimeCardsError as error:
+        await callback.answer(error.message, show_alert=True)
+        return
 
-    title, is_new = await gacha_service.open_title(callback.from_user.id)
     await callback.message.answer(
         f"<b>{'🆕 ' if is_new else ''}{title.name}</b>\n<blockquote>{format_title_buffs(title.buffs)}</blockquote>",
         reply_markup=spin_again_keyboard(),

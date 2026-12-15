@@ -1,6 +1,7 @@
 import logging
 import random
 
+from animecards.backend.exceptions import InvalidOpenAmountError
 from animecards.backend.services.buffsservice import UserBuffs
 from animecards.database.models.banners import BannerPity
 from animecards.database.models.cards import Card, Rarity
@@ -26,7 +27,7 @@ class GachaDrawService:
     ) -> CardsResult:
         """Выбирает карты для указанного количества открытий."""
         if amount < 1:
-            raise ValueError("Количество открытий должно быть больше нуля")
+            raise InvalidOpenAmountError(amount)
 
         if not pool:
             raise LookupError("Пул баннера пуст")

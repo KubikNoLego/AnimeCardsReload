@@ -13,7 +13,7 @@ from animecards.backend.bot.models.profile import (
     ProfileClientRequest,
     SeasonStats,
 )
-from animecards.backend.expections import UserNotFound
+from animecards.backend.exceptions import UserNotFound
 from animecards.backend.services.abstract import Service
 from animecards.database.models import Profile, Season, User, UserSeason
 from animecards.database.repositories import (
@@ -110,7 +110,6 @@ class ProfileImageService(Service):
                 playtime=f"{days_in_game} дн.",
             ),
             season_stats=SeasonStats(
-                clan=user.clan.name if user.clan else "Без клана",
                 season_top=season_top,
                 win_loss=f"{user_season.wins if user_season else user.wins} побед",
             ),
@@ -133,7 +132,6 @@ class ProfileImageService(Service):
             shiny=html_escape(common.shiny),
             playtime=html_escape(common.playtime),
             season_title=html_escape(request.season_title),
-            clan=html_escape(season.clan),
             season_top=html_escape(season.season_top),
             win_loss=html_escape(season.win_loss),
         )

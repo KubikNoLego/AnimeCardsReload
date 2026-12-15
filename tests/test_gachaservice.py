@@ -1,10 +1,15 @@
-from datetime import UTC, datetime
+from datetime import UTC, datetime, timedelta
 from types import SimpleNamespace
 from unittest.mock import AsyncMock, MagicMock, patch
 
 import pytest
 
-from animecards.backend.expections import InsufficientFundsError
+from animecards.backend.exceptions import (
+    InsufficientFundsError,
+    InvalidOpenAmountError,
+    StandardBannerCooldownError,
+    StandardBannerLimitError,
+)
 from animecards.backend.services.buffsservice import UserBuffs
 from animecards.backend.services.gachaservice import (
     GACHA_CONFIG,
@@ -201,7 +206,7 @@ async def test_open_banner_rejects_nonpositive_amount_before_opening_session() -
     sessionmaker = MagicMock()
     gacha = GachaService(sessionmaker)
 
-    with pytest.raises(ValueError, match="больше нуля"):
+    with pytest.raises(InvalidOpenAmountError, match="больше нуля"):
         await gacha.open_banner(banner_id=1, user_id=1, amount=0)
 
     sessionmaker.begin.assert_not_called()
@@ -233,3 +238,40 @@ async def test_charge_rejects_insufficient_funds_without_touching_balance() -> N
         await gacha._charge(user=user, banner_id=2, amount=1, now=datetime.now(UTC))
 
     assert user.balance == 1
+
+
+@pytest.mark.asyncio
+async def test_charge_rejects_standard_banner_limit() -> None:
+    gacha = GachaService(MagicMock())
+    user = SimpleNamespace(balance=100, next_open_at=None, vip=None)
+
+    with pytest.raises(StandardBannerLimitError):
+        await gacha._charge(
+            user=user,
+            banner_id=GACHA_CONFIG.standard_banner_id,
+            amount=2,
+            now=datetime.now(UTC),
+        )
+
+    assert user.balance == 100
+
+
+@pytest.mark.asyncio
+async def test_charge_rejects_standard_banner_cooldown() -> None:
+    gacha = GachaService(MagicMock())
+    now = datetime.now(UTC)
+    user = SimpleNamespace(
+        balance=100,
+        next_open_at=now + timedelta(hours=1),
+        vip=None,
+    )
+
+    with pytest.raises(StandardBannerCooldownError):
+        await gacha._charge(
+            user=user,
+            banner_id=GACHA_CONFIG.standard_banner_id,
+            amount=1,
+            now=now,
+        )
+
+    assert user.balance == 100

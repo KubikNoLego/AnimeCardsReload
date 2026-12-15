@@ -108,6 +108,15 @@ def inventory_page_kb(target: PaginationTarget, page: int, total_pages: int):
         )
     )
 
+    back_button = target.page_back_button()
+    if back_button is not None:
+        builder.row(
+            InlineKeyboardButton(
+                text="🔙 Назад",
+                callback_data=back_button.pack(),
+            )
+        )
+
     return builder.as_markup()
 
 

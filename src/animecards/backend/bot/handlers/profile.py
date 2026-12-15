@@ -14,6 +14,7 @@ from animecards.backend.bot.messages.profile import BUFFS
 from animecards.backend.bot.services import ProfileImageService
 from animecards.backend.bot.services.referral import ReferralImageService
 from animecards.backend.bot.utils.user_avatar import download_avatar
+from animecards.backend.exceptions import UserNotFound
 from animecards.backend.services.buffsservice import BuffsService
 from animecards.backend.services.referralservice import ReferralService
 from animecards.backend.settings import Settings
@@ -71,7 +72,7 @@ async def _(message: Message, profile_image_service: ProfileImageService):
 
     try:
         await _send_profile_message(message, tg_user.id, profile_image_service)
-    except LookupError:
+    except LookupError, UserNotFound:
         ...
 
 
