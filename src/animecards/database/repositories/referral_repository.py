@@ -18,6 +18,11 @@ class ReferralRepository(Repository):
     async def find_by_referrer(self, user_id: int) -> list[Referral]:
         return await self.filter(self.model.user_id == user_id)
 
+    async def find_by_invitee(self, invitee_id: int) -> Referral | None:
+        """Связь, в которой указанный пользователь является приглашённым."""
+        items = await self.filter(self.model.referral_id == invitee_id)
+        return items[0] if items else None
+
     async def find_unclaimed(self, user_id: int) -> list[Referral]:
         return await self.filter(
             self.model.user_id == user_id, self.model.claimed == False
@@ -44,21 +49,28 @@ class ReferralRepository(Repository):
         )
         return entry
 
-    async def claim_reward(self, referral_id: int) -> Referral:
+    async def claim_reward(self, referral_id: int, reward: int) -> Referral | None:
+        """Атомарно отмечает награду полученной и фиксирует её размер.
+
+        Условный UPDATE срабатывает только пока ``claimed = False`` —
+        это защищает от повторной выплаты при параллельной обработке.
+        ``referral_id`` — первичный ключ строки реферальной связи.
+        Возвращает строку связи или ``None``, если награда уже получена.
+        """
         stmt = (
             update(self.model)
-            .where(self.model.id == referral_id)
-            .values(claimed=True)
+            .where(self.model.id == referral_id, self.model.claimed == False)
+            .values(claimed=True, reward=reward)
             .returning(self.model)
         )
         result = await self.session.execute(stmt)
         updated = result.scalar_one_or_none()
 
         if updated is None:
-            logger.warning(
-                "Получение награды по рефералу: реферал не найден id=%s", referral_id
+            logger.debug(
+                "Реферальная награда не отмечена: уже получена или не найдена id=%s",
+                referral_id,
             )
-            raise LookupError(f"Реферал с id={referral_id} не найден")
+            return None
 
-        logger.info("Награда по рефералу получена: referral=%s", referral_id)
         return updated

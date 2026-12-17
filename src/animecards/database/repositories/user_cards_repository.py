@@ -13,7 +13,6 @@ class UserCardsRepository(Repository):
     model = UserCard
 
     async def find_by_id(self, entry_id: int) -> UserCard | None:
-        logger.debug("Поиск записи инвентаря по id=%s", entry_id)
         entries = await self.filter(self.model.id == entry_id)
         return entries[0] if entries else None
 
@@ -34,6 +33,14 @@ class UserCardsRepository(Repository):
             select(func.count())
             .select_from(self.model)
             .where(self.model.user_id == user_id)
+        )
+        result = await self.session.execute(stmt)
+        return result.scalar_one()
+
+    async def count_unique_cards(self, user_id: int) -> int:
+        """Количество уникальных ``card_id`` в инвентаре пользователя."""
+        stmt = select(func.count(func.distinct(self.model.card_id))).where(
+            self.model.user_id == user_id
         )
         result = await self.session.execute(stmt)
         return result.scalar_one()

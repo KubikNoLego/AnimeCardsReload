@@ -27,7 +27,7 @@ def setup_routers(dp: Dispatcher):
         router = getattr(module, "router", None)
 
         if not isinstance(router, Router):
-            logger.warning("В модуле %s отсутсвует Router", full_name)
+            logger.warning("В модуле %s отсутствует Router", full_name)
             continue
 
         dp.include_router(router)

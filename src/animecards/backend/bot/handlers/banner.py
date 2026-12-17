@@ -3,6 +3,7 @@ import logging
 from aiogram import F, Router
 from aiogram.exceptions import TelegramBadRequest
 from aiogram.types import BufferedInputFile, CallbackQuery, FSInputFile, Message
+from dishka.integrations.aiogram import FromDishka
 from httpx import HTTPError
 
 from animecards.backend.bot.keyboards.banners import (
@@ -18,7 +19,7 @@ from animecards.backend.bot.messages.banners import (
     STANDARD_BANNER,
 )
 from animecards.backend.bot.middlewares.throttling import ThrottlingMiddleware
-from animecards.backend.bot.services import BannerImageService
+from animecards.backend.bot.services import BannerImageService, ReferralNotifier
 from animecards.backend.bot.utils.format import format_cards_to_lines
 from animecards.backend.bot.utils.time_format import next_open
 from animecards.backend.exceptions import AnimeCardsError
@@ -50,7 +51,7 @@ def format_pity(pity: BannerPity):
 
 
 @router.message(F.text == "🎴 Баннеры")
-async def _(message: Message, season_service: SeasonService):
+async def _(message: Message, season_service: FromDishka[SeasonService]):
     banners = await season_service.get_active_banners()
 
     if not banners:
@@ -70,9 +71,9 @@ async def _(message: Message, season_service: SeasonService):
 async def _(
     callback: CallbackQuery,
     callback_data: BannerData,
-    banner_service: BannerService,
-    user_service: UserService,
-    verse_service: VerseService,
+    banner_service: FromDishka[BannerService],
+    user_service: FromDishka[UserService],
+    verse_service: FromDishka[VerseService],
 ):
     banner_id = callback_data.id
     banner = await banner_service.find_by_id(banner_id)
@@ -144,10 +145,10 @@ async def _(
 async def _(
     callback: CallbackQuery,
     callback_data: BannerOpenData,
-    gacha_service: GachaService,
-    season_service: SeasonService,
-    banner_service: BannerService,
-    banner_image_service: BannerImageService,
+    gacha_service: FromDishka[GachaService],
+    season_service: FromDishka[SeasonService],
+    banner_service: FromDishka[BannerService],
+    banner_image_service: FromDishka[BannerImageService],
 ):
     banner_id, amount = callback_data.id, callback_data.amount
 
@@ -176,6 +177,11 @@ async def _(
     except AnimeCardsError as error:
         await callback.answer(error.message, show_alert=True)
         return
+
+    # Транзакция открытия уже завершена — уведомляем пригласившего,
+    # если приглашённый им пользователь собрал необходимые карты.
+    if gacha_result.referral_reward is not None and callback.bot is not None:
+        await ReferralNotifier(callback.bot).send_reward(gacha_result.referral_reward)
 
     banner = next(banner for banner in active_banners if banner.id == banner_id)
     pity = await banner_service.find_pity(callback.from_user.id, banner_id)

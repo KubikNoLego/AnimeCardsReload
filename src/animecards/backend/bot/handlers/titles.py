@@ -1,6 +1,7 @@
 from aiogram import F, Router
 from aiogram.exceptions import TelegramBadRequest
 from aiogram.types import CallbackQuery
+from dishka.integrations.aiogram import FromDishka
 
 from animecards.backend.bot.keyboards.titles import (
     spin_again_keyboard,
@@ -23,7 +24,7 @@ router.callback_query.middleware(
 
 
 @router.callback_query(F.data == "title_shop")
-async def _(callback: CallbackQuery, profile_service: ProfileService):
+async def _(callback: CallbackQuery, profile_service: FromDishka[ProfileService]):
     title = await profile_service.get_title(callback.from_user.id)
     await callback.message.answer(
         MAIN.format(
@@ -42,7 +43,7 @@ async def _(callback: CallbackQuery, profile_service: ProfileService):
 
 
 @router.callback_query(F.data == "open_title")
-async def _(callback: CallbackQuery, gacha_service: GachaService):
+async def _(callback: CallbackQuery, gacha_service: FromDishka[GachaService]):
     try:
         title, is_new = await gacha_service.open_title(callback.from_user.id)
     except AnimeCardsError as error:

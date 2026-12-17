@@ -12,8 +12,6 @@ logger = logging.getLogger(__name__)
 
 class VipService(Service):
     async def get_vip(self, user_id: int) -> VipSubscription | None:
-        logger.debug("Получение VIP-подписки: user=%s", user_id)
-
         async with self.session() as session:
             return await VipRepository(session).find_by_user(user_id)
 
@@ -34,12 +32,6 @@ class VipService(Service):
             raise ValueError("Количество месяцев должно быть положительным")
 
         now = datetime.now(UTC)
-
-        logger.info(
-            "Выдача VIP: user=%s months=%s",
-            user_id,
-            months,
-        )
 
         async with self.session() as session:
             repo = VipRepository(session)
@@ -68,8 +60,6 @@ class VipService(Service):
             return vip
 
     async def revoke_vip(self, user_id: int) -> None:
-        logger.info("Отзыв VIP: user=%s", user_id)
-
         async with self.session() as session:
             await VipRepository(session).revoke_vip(user_id)
 

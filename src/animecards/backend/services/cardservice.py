@@ -22,6 +22,10 @@ class CardService(Service):
         async with self.session() as session:
             return await CardRepository(session).list_all()
 
+    async def get_names(self, card_ids: set[int]) -> dict[int, str]:
+        async with self.session() as session:
+            return await CardRepository(session).get_names(card_ids)
+
     async def get_cards_page(self, offset: int = 0, limit: int = 30) -> list[Card]:
         offset = max(offset, 0)
         limit = min(max(limit, 1), 100)

@@ -17,8 +17,8 @@ from animecards.database.models.banners import BannerPity
 
 
 class BannerImageService:
-    def __init__(self, client: BannerServiceClient | None = None) -> None:
-        self.client = client or BannerServiceClient()
+    def __init__(self) -> None:
+        self.client = BannerServiceClient()
 
     async def get_cards_picture(
         self,

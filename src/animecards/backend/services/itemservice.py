@@ -15,6 +15,10 @@ class ItemService(Service):
             )
             return user_item.amount if user_item is not None else 0
 
+    async def get_names(self, codes: set[str]) -> dict[str, str]:
+        async with self.session() as session:
+            return await ItemRepository(session).get_names(codes)
+
     async def has_item(
         self,
         code: str,

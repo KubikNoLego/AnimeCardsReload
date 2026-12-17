@@ -24,7 +24,6 @@ class ProfileRepository(Repository):
     model = Profile
 
     async def find_by_id(self, user_id: int) -> Profile | None:
-        logger.debug("Поиск профиля по id=%s", user_id)
         profiles = await self.filter(self.model.id == user_id)
         return profiles[0] if profiles else None
 
@@ -51,7 +50,6 @@ class ProfileRepository(Repository):
         if current_id is None and title_id is not None:
             raise LookupError(f"Профиль с id={user_id} не найден")
 
-        logger.info("Установлен титул профилю: user=%s title=%r", user_id, title_id)
         return current_id
 
     async def reset_title(self, user_id: int) -> None:
@@ -61,10 +59,7 @@ class ProfileRepository(Repository):
             logger.warning("Сброс титула: профиль не найден id=%s", user_id)
             raise LookupError(f"Профиль с id={user_id} не найден")
 
-        logger.info("Сброшен титул профилю: user=%s", user_id)
-
     async def get_collection_stats(self, user_id: int) -> CollectionStats:
-        logger.debug("Подсчёт статистики коллекции: user=%s", user_id)
         stmt = (
             select(
                 func.count(func.distinct(UserCard.card_id)),

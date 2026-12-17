@@ -1,5 +1,6 @@
 from aiogram import F, Router
 from aiogram.types import CallbackQuery, Message
+from dishka.integrations.aiogram import FromDishka
 
 from animecards.backend.bot.keyboards.data.shop import DailyShopBuy
 from animecards.backend.bot.keyboards.shop import daily_shop_kb, shop_kb
@@ -17,7 +18,7 @@ async def _(message: Message):
 
 
 @router.callback_query(F.data == "daily_shop")
-async def _(callback: CallbackQuery, shop_service: ShopService):
+async def _(callback: CallbackQuery, shop_service: FromDishka[ShopService]):
     items = await shop_service.get_daily_items(callback.from_user.id)
     await callback.message.answer(
         daily_shop_text(items), reply_markup=daily_shop_kb(items)
@@ -28,7 +29,9 @@ async def _(callback: CallbackQuery, shop_service: ShopService):
 
 @router.callback_query(DailyShopBuy.filter())
 async def _(
-    callback: CallbackQuery, shop_service: ShopService, callback_data: DailyShopBuy
+    callback: CallbackQuery,
+    shop_service: FromDishka[ShopService],
+    callback_data: DailyShopBuy,
 ):
 
     item_id = callback_data.item_id

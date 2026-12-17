@@ -1,4 +1,3 @@
-import logging
 import random
 
 from animecards.backend.exceptions import InvalidOpenAmountError
@@ -9,8 +8,6 @@ from animecards.database.models.types import CardType
 
 from .config import GachaConfig
 from .results import CardResult, CardsResult
-
-logger = logging.getLogger(__name__)
 
 
 class GachaDrawService:
@@ -43,11 +40,6 @@ class GachaDrawService:
             selected_rarities.append(self.select_rarity(rarity_map, pity, buffs))
 
         cards = self.select_cards(pool, selected_rarities, buffs)
-
-        logger.debug(
-            "Результат гачи: %s",
-            [(card.id, shiny) for card, shiny in cards],
-        )
 
         return cards
 

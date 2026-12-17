@@ -1,5 +1,3 @@
-import logging
-
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from animecards.backend.services.abstract import Service
@@ -9,8 +7,6 @@ from animecards.database.repositories.gacha_history_repository import (
 )
 
 from .results import CardsResult
-
-logger = logging.getLogger(__name__)
 
 
 class GachaHistoryService(Service):
@@ -41,13 +37,6 @@ class GachaHistoryService(Service):
                 banner_id,
                 entries,
             )
-
-        logger.debug(
-            "История гачи записана: user=%s banner=%s cards=%s",
-            user_id,
-            banner_id,
-            len(entries),
-        )
 
     async def get_user_history(
         self,

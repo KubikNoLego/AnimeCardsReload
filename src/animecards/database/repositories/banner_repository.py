@@ -12,7 +12,6 @@ class BannerRepository(Repository):
     model = Banner
 
     async def find_by_id(self, banner_id: int) -> Banner | None:
-        logger.debug("Поиск баннера по id=%s", banner_id)
         banners = await self.filter(self.model.id == banner_id)
         return banners[0] if banners else None
 

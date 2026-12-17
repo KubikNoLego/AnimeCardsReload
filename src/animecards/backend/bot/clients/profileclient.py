@@ -16,7 +16,4 @@ class ProfileServiceClient(HTTPService):
                 json={"context": profile.model_dump(mode="json")},
             )
             response.raise_for_status()
-            logger.debug(
-                "Ответ сервера рендеринга для пользователя: %s", profile.username
-            )
             return response.content

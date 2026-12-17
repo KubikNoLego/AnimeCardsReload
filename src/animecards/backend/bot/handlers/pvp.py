@@ -4,6 +4,7 @@ from aiogram import Bot, F, Router
 from aiogram.exceptions import TelegramBadRequest
 from aiogram.fsm.context import FSMContext
 from aiogram.types import CallbackQuery, InlineKeyboardMarkup, Message
+from dishka.integrations.aiogram import FromDishka
 from pydantic import ValidationError
 
 from animecards.backend.bot.keyboards.data.pagination import (
@@ -16,7 +17,6 @@ from animecards.backend.bot.pagination import get_pagination_target
 from animecards.backend.bot.services.pvp import PvPNotifier
 from animecards.backend.exceptions import (
     AlreadyInQueueError,
-    EmptyDeckError,
     NoActiveSeasonError,
     NotInQueueError,
     PvPError,
@@ -26,6 +26,7 @@ from animecards.backend.services.pvpservice import (
     PvPDeckService,
     PvPMatchmakingService,
     PvPSeasonService,
+    build_deck_snapshot,
 )
 
 logger = logging.getLogger(__name__)
@@ -76,11 +77,7 @@ async def _render_arena(
     season = await pvp_season_service.get_active_season()
     in_queue = await pvp_matchmaking_service.is_in_queue(user_id)
 
-    deck_value = sum(
-        slot.usercard.card.price(slot.usercard.shiny)
-        for slot in decks
-        if slot.usercard is not None and slot.usercard.card is not None
-    )
+    deck_value = build_deck_snapshot(decks).value
     filled = sum(1 for slot in decks if slot.usercard is not None)
 
     season_line = (
@@ -128,9 +125,9 @@ async def _render_deck(
 @router.message(F.text.in_(ARENA_BUTTONS))
 async def arena_menu(
     message: Message,
-    pvp_deck_service: PvPDeckService,
-    pvp_season_service: PvPSeasonService,
-    pvp_matchmaking_service: PvPMatchmakingService,
+    pvp_deck_service: FromDishka[PvPDeckService],
+    pvp_season_service: FromDishka[PvPSeasonService],
+    pvp_matchmaking_service: FromDishka[PvPMatchmakingService],
 ):
     await _render_arena(
         message,
@@ -146,9 +143,9 @@ async def pvp_callback(
     callback: CallbackQuery,
     callback_data: PvpCallback,
     bot: Bot,
-    pvp_deck_service: PvPDeckService,
-    pvp_season_service: PvPSeasonService,
-    pvp_matchmaking_service: PvPMatchmakingService,
+    pvp_deck_service: FromDishka[PvPDeckService],
+    pvp_season_service: FromDishka[PvPSeasonService],
+    pvp_matchmaking_service: FromDishka[PvPMatchmakingService],
 ):
     user_id = callback.from_user.id
     action = callback_data.action
@@ -250,9 +247,6 @@ async def _handle_search(
         result = await pvp_matchmaking_service.enqueue(user_id)
     except NoActiveSeasonError:
         await callback.answer(pvp.NO_SEASON_LINE, show_alert=True)
-        return
-    except EmptyDeckError as exc:
-        await callback.answer(str(exc), show_alert=True)
         return
     except AlreadyInQueueError:
         await callback.answer("Ты уже в поиске соперника", show_alert=True)
@@ -365,7 +359,7 @@ async def select_seasonal_card(
     callback: CallbackQuery,
     callback_data: SeasonalCardSelectCallback,
     state: FSMContext,
-    pvp_deck_service: PvPDeckService,
+    pvp_deck_service: FromDishka[PvPDeckService],
 ):
     """Выбор карты для PvP-колоды со страницы пагинации сезонных карт.
 

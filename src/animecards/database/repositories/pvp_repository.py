@@ -20,13 +20,6 @@ from .base import Repository
 class PvPDeckRepository(Repository):
     model = PvPDeck
 
-    async def get_by_id(self, deck_id: int) -> PvPDeck | None:
-        return await self.session.scalar(
-            select(self.model)
-            .where(self.model.id == deck_id)
-            .options(selectinload(self.model.usercard))
-        )
-
     async def get_by_user_and_rarity(
         self,
         user_id: int,
@@ -78,30 +71,6 @@ class PvPDeckRepository(Repository):
         await self.session.flush()
 
         return deck
-
-    async def set_card(
-        self,
-        user_id: int,
-        rarity_id: int,
-        usercard_id: int | None,
-    ) -> PvPDeck | None:
-        deck = await self.get_by_user_and_rarity(user_id, rarity_id)
-
-        if deck is None:
-            return None
-
-        deck.usercard_id = usercard_id
-
-        await self.session.flush()
-        return deck
-
-    async def delete_by_user(self, user_id: int) -> None:
-        decks = await self.get_user_deck(user_id)
-
-        for deck in decks:
-            await self.session.delete(deck)
-
-        await self.session.flush()
 
 
 class PvPMatchQueueRepository(Repository):
@@ -216,66 +185,13 @@ class PvPMatchQueueRepository(Repository):
 
         return queue
 
-    async def set_opponent(
-        self,
-        queue: PvPMatchQueue,
-        player_id: int,
-        player_value: int,
-        player_deck: PvPDeckSnapshot,
-    ) -> PvPMatchQueue:
-        queue.player2_id = player_id
-        queue.player2_value = player_value
-        queue.player2_deck = player_deck
-
-        await self.session.flush()
-        return queue
-
     async def delete(self, queue: PvPMatchQueue) -> None:
         await self.session.delete(queue)
         await self.session.flush()
 
-    async def delete_by_player(self, player_id: int) -> None:
-        queue = await self.get_by_player(player_id)
-
-        if queue is not None:
-            await self.delete(queue)
-
 
 class PvpMatchRepository(Repository):
     model = PvpMatch
-
-    async def get_by_id(self, match_id: int) -> PvpMatch | None:
-        return await self.session.scalar(
-            select(self.model).where(self.model.id == match_id)
-        )
-
-    async def get_with_rounds(
-        self,
-        match_id: int,
-    ) -> PvpMatch | None:
-        return await self.session.scalar(
-            select(self.model)
-            .where(self.model.id == match_id)
-            .options(selectinload(self.model.rounds))
-        )
-
-    async def get_user_matches(
-        self,
-        user_id: int,
-        limit: int = 20,
-        offset: int = 0,
-    ) -> list[PvpMatch]:
-        result = await self.session.scalars(
-            select(self.model)
-            .where(
-                (self.model.player1_id == user_id) | (self.model.player2_id == user_id)
-            )
-            .order_by(self.model.created_at.desc())
-            .limit(limit)
-            .offset(offset)
-        )
-
-        return list(result.all())
 
     async def create(
         self,
@@ -313,38 +229,6 @@ class PvpMatchRepository(Repository):
 
 class PvpMatchRoundRepository(Repository):
     model = PvpMatchRound
-
-    async def get_by_id(
-        self,
-        round_id: int,
-    ) -> PvpMatchRound | None:
-        return await self.session.scalar(
-            select(self.model).where(self.model.id == round_id)
-        )
-
-    async def get_by_match_and_rarity(
-        self,
-        match_id: int,
-        rarity_id: int,
-    ) -> PvpMatchRound | None:
-        return await self.session.scalar(
-            select(self.model).where(
-                self.model.match_id == match_id,
-                self.model.rarity_id == rarity_id,
-            )
-        )
-
-    async def get_match_rounds(
-        self,
-        match_id: int,
-    ) -> list[PvpMatchRound]:
-        result = await self.session.scalars(
-            select(self.model)
-            .where(self.model.match_id == match_id)
-            .order_by(self.model.rarity_id)
-        )
-
-        return list(result.all())
 
     async def create(
         self,

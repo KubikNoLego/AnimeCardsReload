@@ -3,6 +3,7 @@ from .cardservice import CardService
 from .gachaservice import GachaService
 from .inventoryservice import InventoryService
 from .itemservice import ItemService
+from .promocodes import PromoService
 from .rarityservice import RarityService
 from .referralservice import ReferralService
 from .seasonservice import SeasonService
@@ -16,6 +17,7 @@ __all__ = [
     "GachaService",
     "InventoryService",
     "ItemService",
+    "PromoService",
     "RarityService",
     "ReferralService",
     "SeasonService",

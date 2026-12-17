@@ -95,7 +95,7 @@ class ShopService(Service):
                 .returning(User.id)
             )
             if updated_user_id is None:
-                logger.info(
+                logger.debug(
                     "Недостаточно йен для покупки: user=%s item=%s price=%s",
                     user_id,
                     code,

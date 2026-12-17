@@ -16,5 +16,4 @@ class BannerServiceClient(HTTPService):
                 json={"context": cards.model_dump(mode="json")},
             )
             response.raise_for_status()
-            logger.debug("Ответ сервера рендеринга для пользователя: %s", cards.user_id)
             return response.content

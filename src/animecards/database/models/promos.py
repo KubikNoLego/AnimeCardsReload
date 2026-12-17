@@ -6,6 +6,9 @@ from typing import TYPE_CHECKING
 from sqlalchemy import BigInteger, DateTime, ForeignKey, Integer, String
 from sqlalchemy.orm import Mapped, mapped_column, relationship
 
+from animecards.database.models.types import PydanticType
+from animecards.schemas.promo import PromoReward
+
 from .base import JSON_TYPE, Base
 
 if TYPE_CHECKING:
@@ -34,11 +37,13 @@ class Promo(Base):
 
     id: Mapped[int] = mapped_column(Integer, primary_key=True, autoincrement=True)
 
-    promocode: Mapped[str] = mapped_column(String(30), unique=True, nullable=False)
-    reward: Mapped[dict] = mapped_column(JSON_TYPE, nullable=False)
+    code: Mapped[str] = mapped_column(String(30), unique=True, nullable=False)
+    reward: Mapped[PromoReward] = mapped_column(
+        PydanticType(PromoReward), nullable=False
+    )
 
     max_uses: Mapped[int | None]
-    current_users: Mapped[int]
+    current_uses: Mapped[int] = mapped_column(Integer, default=0)
     expire_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
 
     used_by: Mapped[list[User]] = relationship(
@@ -58,7 +63,7 @@ class Promo(Base):
 
     @property
     def is_limit_reached(self) -> bool:
-        return self.max_uses is not None and self.max_uses <= self.current_users
+        return self.max_uses is not None and self.max_uses <= self.current_uses
 
     @property
     def is_active(self) -> bool:

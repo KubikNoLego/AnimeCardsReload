@@ -1,5 +1,6 @@
 from pydantic import BaseModel, ConfigDict, Field
 
+from animecards.backend.services.referralservice import ReferralReward
 from animecards.database.models import Card
 
 
@@ -35,6 +36,7 @@ class GachaRewardResult(BaseModel):
     cards: CardsResult
     base_yens: int
     buff_yens: int
+    referral_reward: ReferralReward | None = None
 
     @property
     def total_yens(self) -> int:

@@ -3,6 +3,7 @@ from typing import Any
 from aiogram import F, Router
 from aiogram.fsm.context import FSMContext
 from aiogram.types import CallbackQuery
+from dishka.integrations.aiogram import FromDishka
 from pydantic import ValidationError
 
 from animecards.backend.bot.keyboards.data.pagination import (
@@ -183,8 +184,8 @@ async def _(
     callback: CallbackQuery,
     callback_data: PaginationSortCallback,
     state: FSMContext,
-    rarity_service: RarityService,
-    verse_service: VerseService,
+    rarity_service: FromDishka[RarityService],
+    verse_service: FromDishka[VerseService],
 ):
     category = callback_data.category
     field = callback_data.field
@@ -247,7 +248,7 @@ async def _(
     callback: CallbackQuery,
     callback_data: PaginationSelectCallback,
     state: FSMContext,
-    profile_service: ProfileService,
+    profile_service: FromDishka[ProfileService],
 ):
     # Действие выбора работает для целей с кнопкой ``select_button``.
     # Пока единственная цель с такой кнопкой — титулы: запись с позиции

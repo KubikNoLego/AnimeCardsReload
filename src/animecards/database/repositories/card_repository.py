@@ -1,19 +1,14 @@
-import logging
-
 from sqlalchemy import select
 from sqlalchemy.orm import selectinload
 
 from ..models import Card
 from .base import Repository
 
-logger = logging.getLogger(__name__)
-
 
 class CardRepository(Repository):
     model = Card
 
     async def find_by_id(self, card_id: int) -> Card | None:
-        logger.debug("Поиск карты по id=%s", card_id)
         cards = await self.filter(self.model.id == card_id)
         return cards[0] if cards else None
 
@@ -29,6 +24,13 @@ class CardRepository(Repository):
 
     async def find_by_rarity(self, rarity_id: int) -> list[Card]:
         return await self.filter(self.model.rarity_id == rarity_id)
+
+    async def get_names(self, card_ids: set[int]) -> dict[int, str]:
+        if not card_ids:
+            return {}
+        stmt = select(self.model.id, self.model.name).where(self.model.id.in_(card_ids))
+        result = await self.session.execute(stmt)
+        return dict(result.all())
 
     async def search(
         self,

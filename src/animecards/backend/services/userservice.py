@@ -1,5 +1,6 @@
 import logging
 from datetime import UTC, datetime
+from typing import Literal
 
 from sqlalchemy import update
 from sqlalchemy.ext.asyncio import AsyncSession
@@ -15,35 +16,24 @@ logger = logging.getLogger(__name__)
 
 class UserService(Service):
     async def get_user(self, user_id: int) -> User | None:
-        logger.debug("Получение пользователя по id=%s", user_id)
         async with self.session() as session:
             return await UserRepository(session).find_by_id(user_id)
 
     async def create_or_update(
         self, user_id: int, username: str | None, name: str
-    ) -> None:
+    ) -> Literal["created", "updated"]:
         async with self.session() as session:
             repo = UserRepository(session)
             user = await repo.find_by_id(user_id)
 
             if not user:
-                logger.info(
-                    "Создание пользователя: id=%s username=%r name=%r",
-                    user_id,
-                    username,
-                    name,
-                )
                 user = self._create_user(session, user_id, username, name)
                 session.add(user)
                 await session.flush()
+                return "created"
             else:
-                logger.debug(
-                    "Обновление пользователя: id=%s username=%r name=%r",
-                    user_id,
-                    username,
-                    name,
-                )
                 await self._update_user(session, user_id, username, name)
+                return "updated"
 
     @staticmethod
     def _create_user(
@@ -81,56 +71,102 @@ class UserService(Service):
             )
             raise UserNotFound(user_id)
 
-        logger.info(
+        logger.debug(
             "Обновлен пользователь: id=%s username=%r name=%r", user_id, username, name
         )
         return user
 
-    async def add_balance(self, user_id: int, amount: int) -> int:
+    async def add_balance(
+        self,
+        user_id: int,
+        amount: int,
+        *,
+        session: AsyncSession | None = None,
+    ) -> int:
+        """Начисляет йены и возвращает новый баланс.
+
+        :param session: внешняя транзакция. Если передана, операция
+            выполняется в ней — без отдельного коммита; иначе
+            открывается собственная сессия.
+        """
         if amount < 0:
             raise ValueError("Сумма для начисления не может быть отрицательной")
 
-        logger.info("Начисление баланса: user=%s amount=%s", user_id, amount)
-        async with self.session() as session:
-            stmt = (
-                update(User)
-                .where(User.id == user_id)
-                .values(balance=User.balance + amount)
-                .returning(User.balance)
-            )
-            result = await session.execute(stmt)
-            balance = result.scalar_one_or_none()
+        if session is not None:
+            return await self._add_balance(session, user_id, amount)
 
-            if balance is None:
-                logger.warning(
-                    "Начисление баланса: пользователь не найден id=%s", user_id
-                )
-                raise UserNotFound(user_id)
+        async with self.session() as own_session:
+            return await self._add_balance(own_session, user_id, amount)
 
-            return balance
+    async def _add_balance(
+        self, session: AsyncSession, user_id: int, amount: int
+    ) -> int:
+        stmt = (
+            update(User)
+            .where(User.id == user_id)
+            .values(balance=User.balance + amount)
+            .returning(User.balance)
+        )
+        result = await session.execute(stmt)
+        balance = result.scalar_one_or_none()
 
-    async def remove_balance(self, user_id: int, amount: int) -> int:
+        if balance is None:
+            logger.warning("Начисление баланса: пользователь не найден id=%s", user_id)
+            raise UserNotFound(user_id)
+
+        logger.debug(
+            "Начисление баланса: user=%s amount=%s balance=%s",
+            user_id,
+            amount,
+            balance,
+        )
+        return balance
+
+    async def remove_balance(
+        self,
+        user_id: int,
+        amount: int,
+        *,
+        session: AsyncSession | None = None,
+    ) -> int:
+        """Списывает йены и возвращает новый баланс.
+
+        :param session: внешняя транзакция. Если передана, операция
+            выполняется в ней — без отдельного коммита; иначе
+            открывается собственная сессия.
+        """
         if amount < 0:
             raise ValueError("Сумма для списания не может быть отрицательной")
 
-        logger.info("Списание баланса: user=%s amount=%s", user_id, amount)
-        async with self.session() as session:
-            stmt = (
-                update(User)
-                .where(User.id == user_id)
-                .values(balance=User.balance - amount)
-                .returning(User.balance)
-            )
-            result = await session.execute(stmt)
-            balance = result.scalar_one_or_none()
+        if session is not None:
+            return await self._remove_balance(session, user_id, amount)
 
-            if balance is None:
-                logger.warning(
-                    "Списание баланса: пользователь не найден id=%s", user_id
-                )
-                raise UserNotFound(user_id)
+        async with self.session() as own_session:
+            return await self._remove_balance(own_session, user_id, amount)
 
-            return balance
+    async def _remove_balance(
+        self, session: AsyncSession, user_id: int, amount: int
+    ) -> int:
+        stmt = (
+            update(User)
+            .where(User.id == user_id)
+            .values(balance=User.balance - amount)
+            .returning(User.balance)
+        )
+        result = await session.execute(stmt)
+        balance = result.scalar_one_or_none()
+
+        if balance is None:
+            logger.warning("Списание баланса: пользователь не найден id=%s", user_id)
+            raise UserNotFound(user_id)
+
+        logger.debug(
+            "Списание баланса: user=%s amount=%s balance=%s",
+            user_id,
+            amount,
+            balance,
+        )
+        return balance
 
     async def update_next_open(self, user_id: int, time: datetime) -> datetime:
         now = datetime.now(UTC)
@@ -138,7 +174,7 @@ class UserService(Service):
         if now < time:
             raise ValueError("Время не должно быть прошедшим")
 
-        logger.info(
+        logger.debug(
             "Обновление next_open_at для пользователя: user=%s time=%s", user_id, time
         )
         async with self.session() as session:
@@ -165,12 +201,6 @@ class UserService(Service):
             user = self._create_user(session, user_id, username, name)
             session.add(user)
             await session.flush()
-            logger.info(
-                "Создан пользователь: id=%s username=%r name=%r",
-                user_id,
-                username,
-                name,
-            )
             return user
 
     async def update_user(self, user_id: int, username: str | None, name: str) -> User:

@@ -77,12 +77,6 @@ class GachaRewardService:
 
             display_cards.append(CardResult(card=card, shiny=user_card.shiny))
 
-        logger.debug(
-            "Карты выданы: user=%s cards=%s",
-            user_id,
-            len(display_cards),
-        )
-
         return CardsResult(cards=tuple(display_cards))
 
     async def grant_yens(

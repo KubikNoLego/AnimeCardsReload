@@ -18,6 +18,8 @@ from animecards.backend.services.abstract import Service
 from animecards.backend.services.bannerservice import BannerService
 from animecards.backend.services.buffsservice import BuffsService
 from animecards.backend.services.rarityservice import RarityService
+from animecards.backend.services.referralservice import ReferralService
+from animecards.backend.services.userservice import UserService
 from animecards.backend.settings import Settings
 from animecards.database.models.banners import Banner, BannerPity
 from animecards.database.models.titles import Title
@@ -50,6 +52,10 @@ class GachaService(Service):
         self.rarity_service = RarityService(sessionmaker)
         self.history_service = GachaHistoryService(sessionmaker)
         self.reward_service = GachaRewardService(config)
+        self.referral_service = ReferralService(
+            sessionmaker,
+            UserService(sessionmaker),
+        )
 
     async def check_req(
         self,
@@ -153,16 +159,26 @@ class GachaService(Service):
                 is_seasonal=banner_id != self.config.standard_banner_id,
             )
 
-            result = GachaRewardResult(
-                base_yens=base_yen, buff_yens=buff_yen, cards=display_cards
-            )
-
             # История получает уже итоговые карты для отображения.
             await self.history_service.record_openings(
                 user_id=user_id,
                 banner_id=banner_id,
                 cards=display_cards,
                 session=session,
+            )
+
+            # Реферальная цель приглашённого проверяется в той же
+            # транзакции, что и выдача карт.
+            referral_reward = await self.referral_service.check_referral_progress(
+                session=session,
+                user_id=user_id,
+            )
+
+            result = GachaRewardResult(
+                base_yens=base_yen,
+                buff_yens=buff_yen,
+                cards=display_cards,
+                referral_reward=referral_reward,
             )
 
             logger.info(

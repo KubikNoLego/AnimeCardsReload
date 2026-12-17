@@ -2,6 +2,7 @@ import logging
 
 from aiogram import F, Router
 from aiogram.types import CallbackQuery, LabeledPrice, Message, PreCheckoutQuery
+from dishka.integrations.aiogram import FromDishka
 
 from animecards.backend.bot.keyboards.data.vip import BuyVipCallback
 from animecards.backend.bot.keyboards.vip import vip_kb
@@ -98,7 +99,7 @@ async def vip_pre_checkout(query: PreCheckoutQuery):
 @router.message(F.successful_payment)
 async def vip_successful_payment(
     message: Message,
-    vip_service: VipService,
+    vip_service: FromDishka[VipService],
 ):
     payment = message.successful_payment
 

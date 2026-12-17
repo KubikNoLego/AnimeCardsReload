@@ -16,6 +16,16 @@ class ItemRepository(Repository):
         result = await self.session.execute(stmt)
         return result.scalar_one_or_none()
 
+    async def get_names(self, codes: set[str]) -> dict[str, str]:
+        if not codes:
+            return {}
+
+        stmt = select(self.model.code, self.model.name).where(
+            self.model.code.in_(codes)
+        )
+        result = await self.session.execute(stmt)
+        return dict(result.all())
+
 
 class UserItemRepository(Repository):
     model = UserItem
@@ -53,7 +63,7 @@ class UserItemRepository(Repository):
             entry = self.model(user_id=user_id, item_id=item_id, amount=amount)
             self.session.add(entry)
             await self.session.flush()
-            logger.info(
+            logger.debug(
                 "Добавлен предмет в инвентарь: user=%s item=%s amount=%s",
                 user_id,
                 item_id,
@@ -83,7 +93,7 @@ class UserItemRepository(Repository):
                 f"Предмет с id={item_id} не найден у пользователя с id={user_id}"
             )
 
-        logger.info(
+        logger.debug(
             "Увеличено количество предмета в инвентаре: user=%s item=%s amount=%s new=%s",
             user_id,
             item_id,
@@ -140,7 +150,7 @@ class UserItemRepository(Repository):
                 f"Предмет с id={item_id} не найден у пользователя с id={user_id}"
             )
 
-        logger.info(
+        logger.debug(
             "Уменьшено количество предмета в инвентаре: user=%s item=%s amount=%s new=%s",
             user_id,
             item_id,
@@ -172,7 +182,7 @@ class UserItemRepository(Repository):
                 f"Предмет с id={item_id} не найден у пользователя с id={user_id}"
             )
 
-        logger.info(
+        logger.debug(
             "Изменен активный статус предмета: user=%s item=%s active=%s",
             user_id,
             item_id,

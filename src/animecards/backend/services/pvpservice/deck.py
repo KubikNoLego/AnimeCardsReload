@@ -83,10 +83,6 @@ class PvPDeckService(Service):
         async with self.session() as session:
             return await ensure_deck(session, user_id)
 
-    async def get_or_create_deck(self, user_id: int) -> list[PvPDeck]:
-        """Совместимость со старым именем: колода гарантированно существует."""
-        return await self.get_deck(user_id)
-
     async def set_card(self, user_id: int, usercard_id: int) -> PvPDeck:
         """Ставит карту пользователя в слот её редкости (заменяя прежнюю).
 
@@ -139,8 +135,7 @@ class PvPDeckService(Service):
 
     async def deck_value(self, user_id: int) -> int:
         """Стоимость колоды в йенах: сумма исходных стоимостей карт."""
-        decks = await self.get_deck(user_id)
-        return build_deck_snapshot(decks).value
+        return (await self.build_snapshot(user_id)).value
 
     async def build_snapshot(self, user_id: int) -> PvPDeckSnapshot:
         decks = await self.get_deck(user_id)

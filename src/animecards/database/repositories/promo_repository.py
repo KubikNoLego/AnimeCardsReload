@@ -16,29 +16,29 @@ class PromoRepository(Repository):
         promos = await self.filter(self.model.id == promo_id)
         return promos[0] if promos else None
 
-    async def find_by_code(self, promocode: str) -> Promo | None:
-        promos = await self.filter(self.model.promocode == promocode)
+    async def find_by_code(self, code: str) -> Promo | None:
+        promos = await self.filter(self.model.code == code)
         return promos[0] if promos else None
 
     async def create_promo(
         self,
-        promocode: str,
+        code: str,
         reward: dict,
         max_uses: int | None = None,
         expire_at: datetime | None = None,
     ) -> Promo:
         promo = self.model(
-            promocode=promocode,
+            code=code,
             reward=reward,
             max_uses=max_uses,
-            current_users=0,
+            current_uses=0,
             expire_at=expire_at,
         )
         self.session.add(promo)
         await self.session.flush()
         logger.info(
             "Создан промокод: code=%r reward=%r max_uses=%r",
-            promocode,
+            code,
             reward,
             max_uses,
         )
@@ -87,7 +87,7 @@ class PromoRepository(Repository):
         stmt = (
             update(self.model)
             .where(self.model.id == promo_id)
-            .values(current_users=self.model.current_users + 1)
+            .values(current_uses=self.model.current_uses + 1)
         )
         await self.session.execute(stmt)
         await self.session.flush()
@@ -97,3 +97,12 @@ class PromoRepository(Repository):
         stmt = select(PromoUser).where(PromoUser.user_id == user_id)
         result = await self.session.execute(stmt)
         return list(result.scalars().all())
+
+    async def find_user_promo(self, user_id: int, code: str) -> PromoUser | None:
+        stmt = (
+            select(PromoUser)
+            .join(Promo)
+            .where(PromoUser.user_id == user_id, Promo.code == code)
+        )
+        result = await self.session.execute(stmt)
+        return result.scalar()

@@ -26,7 +26,7 @@ class GachaHistoryRepository(Repository):
         )
         self.session.add(entry)
         await self.session.flush()
-        logger.info(
+        logger.debug(
             "Записано открытие баннера: user=%s banner=%s card=%s shiny=%s",
             user_id,
             banner_id,
@@ -52,7 +52,7 @@ class GachaHistoryRepository(Repository):
                 for card_id, shiny in cards
             ]
         )
-        logger.info(
+        logger.debug(
             "Записана история гачи: user=%s banner=%s cards=%s",
             user_id,
             banner_id,

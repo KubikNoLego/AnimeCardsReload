@@ -15,6 +15,7 @@ class Settings:
         chat = "https://t.me/+iuuTbq5hnVlkZTFi"
 
     class referral:
+        cards_required = 20
         reward_amount = 350
 
     class shop:

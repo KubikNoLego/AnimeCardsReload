@@ -6,6 +6,7 @@ import httpx
 from aiogram import F, Router
 from aiogram.filters import Command
 from aiogram.types import BufferedInputFile, CallbackQuery, Message
+from dishka.integrations.aiogram import FromDishka
 
 from animecards.backend.bot.filters.private import Private
 from animecards.backend.bot.keyboards.profile import profile_kb
@@ -53,19 +54,19 @@ async def _send_profile_message(
 
 
 @router.message(F.text == "👤 Профиль", Private())
-async def _(message: Message, profile_image_service: ProfileImageService):
+async def _(message: Message, profile_image_service: FromDishka[ProfileImageService]):
     await _send_profile_message(
         message, message.from_user.id, profile_image_service, with_keyboard=True
     )
 
 
 @router.message(Command("profile"))
-async def _(message: Message, profile_image_service: ProfileImageService):
+async def _(message: Message, profile_image_service: FromDishka[ProfileImageService]):
     await _send_profile_message(message, message.from_user.id, profile_image_service)
 
 
 @router.message(Command("профиль", "стата", "стат", "stat", prefix="."))
-async def _(message: Message, profile_image_service: ProfileImageService):
+async def _(message: Message, profile_image_service: FromDishka[ProfileImageService]):
     tg_user = message.from_user
     if message.reply_to_message:
         tg_user = message.reply_to_message.from_user
@@ -77,14 +78,14 @@ async def _(message: Message, profile_image_service: ProfileImageService):
 
 
 @router.callback_query(F.data == "buffs")
-async def _(callback: CallbackQuery, buff_service: BuffsService):
+async def _(callback: CallbackQuery, buff_service: FromDishka[BuffsService]):
     buffs = await buff_service.get_buffs(callback.from_user.id)
     await callback.message.answer(BUFFS.format(buffs=buffs))
     await callback.answer()
 
 
 @router.message(Command("buffs"))
-async def _(message: Message, buff_service: BuffsService):
+async def _(message: Message, buff_service: FromDishka[BuffsService]):
     buffs = await buff_service.get_buffs(message.from_user.id)
     await message.answer(BUFFS.format(buffs=buffs))
 
@@ -92,8 +93,8 @@ async def _(message: Message, buff_service: BuffsService):
 @router.callback_query(F.data == "referrals")
 async def _(
     callback: CallbackQuery,
-    referral_service: ReferralService,
-    referral_image_service: ReferralImageService,
+    referral_service: FromDishka[ReferralService],
+    referral_image_service: FromDishka[ReferralImageService],
 ):
     bot_username = (await callback.bot.get_me()).username
 
@@ -116,14 +117,14 @@ async def _(
             )
             qr_image = None
 
-    referral_count = await referral_service.get_count_of_referrals(user.id)
-    rewards_sum, rewards_total = await referral_service.get_rewards_stat(user.id)
+    stats = await referral_service.get_referral_stats(user.id)
     caption = referral.REFERRAL.format(
         referral_link=referral_link,
+        cards_required=Settings.referral.cards_required,
         reward_amount=Settings.referral.reward_amount,
-        rewards_sum=rewards_sum,
-        rewards_total=rewards_total,
-        referrals_count=referral_count,
+        referrals_count=stats.invited_count,
+        completed_count=stats.completed_count,
+        rewards_sum=stats.rewards_claimed,
     )
     if qr_image:
         await callback.message.answer_photo(
