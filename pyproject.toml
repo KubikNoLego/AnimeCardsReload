@@ -1,7 +1,7 @@
 [project]
 name = "animecards"
 version = "0.1.0"
-description = "Add your description here"
+description = "AnimeCards — Telegram-бот с гача-механиками, PvP-ареной и экономикой"
 readme = "README.md"
 authors = [{ name = "KubikNoLego", email = "originallikitun@gmail.com" }]
 requires-python = ">=3.14"
@@ -10,21 +10,14 @@ dependencies = [
     "aiosqlite>=0.22.1",
     "asyncpg>=0.32.0",
     "dishka>=1.10.1",
-    "fastapi",
     "httpx>=0.28.1",
-    "jinja2>=3.1.6",
     "pydantic-settings",
-    "pytest>=9.2.0",
     "redis>=5.0.0",
     "sqlalchemy[asyncio]",
-    "uvicorn",
 ]
 
 [dependency-groups]
-dev = [
-    "libcst>=1.9.0",
-    "pytest-asyncio",
-]
+dev = ["libcst>=1.9.0", "pytest>=9.2.0", "pytest-asyncio"]
 
 [tool.pytest.ini_options]
 asyncio_mode = "auto"
@@ -32,7 +25,6 @@ asyncio_default_fixture_loop_scope = "function"
 
 [project.scripts]
 animecards = "animecards:main"
-animecards-api = "animecards.backend.app:main"
 
 [build-system]
 requires = ["uv_build>=0.12.15,<0.13.0"]
