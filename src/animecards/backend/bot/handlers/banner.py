@@ -3,9 +3,11 @@ import logging
 from aiogram import F, Router
 from aiogram.exceptions import TelegramBadRequest
 from aiogram.types import BufferedInputFile, CallbackQuery, FSInputFile, Message
+from aiogram_dialog import DialogManager, StartMode
 from dishka.integrations.aiogram import FromDishka
 from httpx import HTTPError
 
+from animecards.backend.bot.dialogs.gacha.states import GachaSG
 from animecards.backend.bot.keyboards.banners import (
     banners_kb,
     open_banner,
@@ -51,20 +53,8 @@ def format_pity(pity: BannerPity):
 
 
 @router.message(F.text == "🎴 Баннеры")
-async def _(message: Message, season_service: FromDishka[SeasonService]):
-    banners = await season_service.get_active_banners()
-
-    if not banners:
-        await message.answer("Сейчас активных сезонных баннеров нет.")
-        return
-
-    await message.answer(
-        BANNERS.format(
-            shiny_chance=GACHA_CONFIG.shiny_chance * 100,
-            open_cost=GACHA_CONFIG.open_cost,
-        ),
-        reply_markup=banners_kb(banners),
-    )
+async def _(message: Message, dialog_manager: DialogManager):
+    await dialog_manager.start(GachaSG.main, mode=StartMode.RESET_STACK)
 
 
 @router.callback_query(BannerData.filter())

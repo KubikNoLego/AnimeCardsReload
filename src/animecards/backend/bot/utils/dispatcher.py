@@ -4,6 +4,7 @@ import logging
 from datetime import timedelta
 
 from aiogram import Dispatcher
+from aiogram.fsm.storage.base import DefaultKeyBuilder
 from aiogram.fsm.storage.redis import RedisStorage
 from aiogram.types.error_event import ErrorEvent
 from sqlalchemy.ext.asyncio import AsyncSession, async_sessionmaker
@@ -42,6 +43,7 @@ def setup_dispatcher(
     dispatcher = Dispatcher(
         storage=RedisStorage.from_url(
             settings.REDIS_URL,
+            key_builder=DefaultKeyBuilder(with_destiny=True),
             state_ttl=redis_ttl,
             data_ttl=redis_ttl,
         ),

@@ -3,6 +3,10 @@ import logging
 import pkgutil
 
 from aiogram import Dispatcher, Router
+from aiogram_dialog import setup_dialogs
+
+from animecards.backend.bot.dialogs.gacha.dialog import gacha_dialog
+from animecards.backend.bot.dialogs.shop.dialog import shop_dialog
 
 logger = logging.getLogger(__name__)
 
@@ -33,3 +37,7 @@ def setup_routers(dp: Dispatcher):
         dp.include_router(router)
 
         logger.info("Загружен роутер: %s", module_name)
+
+    dp.include_router(shop_dialog)
+    dp.include_router(gacha_dialog)
+    setup_dialogs(dp)

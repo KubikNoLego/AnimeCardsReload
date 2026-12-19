@@ -67,9 +67,9 @@ class GachaRewardService:
                 should_be_shiny = (
                     (card.card_type == CardType.STANDARD and shiny)
                     or (card.card_type == CardType.SEASONAL and user_card.quantity >= 3)
-                    or (
-                        card.card_type == CardType.STANDARD and user_card.quantity >= 20
-                    )
+                    # or (
+                    #    card.card_type == CardType.STANDARD and user_card.quantity >= 20
+                    # )
                 )
 
                 if should_be_shiny and card.has_shiny:

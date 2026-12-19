@@ -1,9 +1,18 @@
 from collections import Counter
 from html import escape
 
-from animecards.backend.services.gachaservice import CardsResult
+from animecards.backend.services.gachaservice import CardsResult, GachaConfig
+from animecards.database.models import BannerPity
 from animecards.database.models.cards import Card
 from animecards.schemas.titles import TitleBuffs
+
+
+def format_pity(pity: BannerPity, config: GachaConfig):
+    pities_text = ""
+    pities_text += f"<b>S {pity.s} / {config.pity_s}</b>"
+    pities_text += f"\n<b>SR {pity.sr} / {config.pity_sr}</b>"
+    pities_text += f"\n<b>SSR {pity.ssr} / {config.pity_ssr}</b>"
+    return pities_text
 
 
 def format_cards_to_lines(cards: CardsResult):

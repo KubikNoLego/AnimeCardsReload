@@ -1,69 +1,118 @@
-from aiogram import F, Router
-from aiogram.types import CallbackQuery, Message
-from dishka.integrations.aiogram import FromDishka
+import logging
 
-from animecards.backend.bot.keyboards.data.shop import DailyShopBuy
-from animecards.backend.bot.keyboards.shop import daily_shop_kb, shop_kb
-from animecards.backend.bot.messages.shop import SHOP
-from animecards.backend.bot.utils.shop_items import daily_shop_text
-from animecards.backend.exceptions import AnimeCardsError
-from animecards.backend.services.shopservice import ShopService
+from aiogram import F, Router
+from aiogram.types import Message, PreCheckoutQuery
+from aiogram_dialog import DialogManager, StartMode
+from dishka import FromDishka
+
+from animecards.backend.bot.dialogs.shop.states import ShopSG
+from animecards.backend.services.vipservice import VipService
+from animecards.backend.settings import Settings
 
 router = Router()
 
+logger = logging.getLogger(__name__)
+
 
 @router.message(F.text == "🛒 Магазин")
-async def _(message: Message):
-    await message.answer(SHOP, reply_markup=shop_kb())
-
-
-@router.callback_query(F.data == "daily_shop")
-async def _(callback: CallbackQuery, shop_service: FromDishka[ShopService]):
-    items = await shop_service.get_daily_items(callback.from_user.id)
-    await callback.message.answer(
-        daily_shop_text(items), reply_markup=daily_shop_kb(items)
+async def _(message: Message, dialog_manager: DialogManager):
+    await dialog_manager.start(
+        ShopSG.main,
+        mode=StartMode.RESET_STACK,
     )
-    await callback.message.delete()
-    await callback.answer()
 
 
-@router.callback_query(DailyShopBuy.filter())
-async def _(
-    callback: CallbackQuery,
-    shop_service: FromDishka[ShopService],
-    callback_data: DailyShopBuy,
-):
-
-    item_id = callback_data.item_id
-
-    daily_items = await shop_service.get_daily_items(callback.from_user.id)
-    item = next(
-        (item for item, _ in daily_items if item.id == item_id),
-        None,
-    )
-    if item is None:
-        await callback.answer("Этот предмет сейчас не продаётся", show_alert=True)
+@router.pre_checkout_query()
+async def vip_pre_checkout(query: PreCheckoutQuery, settings: FromDishka[Settings]):
+    try:
+        payment_type, user_id, months = query.invoice_payload.split(":")
+        user_id = int(user_id)
+        months = int(months)
+    except ValueError, AttributeError:
+        await query.answer(
+            ok=False,
+            error_message="Некорректные данные платежа.",
+        )
         return
+
+    price = settings.vip.prices.get(months)
+
+    if (
+        payment_type != "vip"
+        or user_id != query.from_user.id
+        or price is None
+        or query.currency != "XTR"
+        or query.total_amount != price
+    ):
+        logger.warning(
+            "Отклонён некорректный VIP-платёж: user=%s payload=%r",
+            query.from_user.id,
+            query.invoice_payload,
+        )
+
+        await query.answer(
+            ok=False,
+            error_message="Не удалось проверить платёж. Попробуйте ещё раз.",
+        )
+        return
+
+    await query.answer(ok=True)
+
+
+@router.message(F.successful_payment)
+async def vip_successful_payment(
+    message: Message,
+    vip_service: FromDishka[VipService],
+    settings: FromDishka[Settings],
+):
+    payment = message.successful_payment
 
     try:
-        await shop_service.add_item(
-            item.code,
-            callback.from_user.id,
-            price=item.price,
+        payment_type, user_id, months = payment.invoice_payload.split(":")
+        user_id = int(user_id)
+        months = int(months)
+    except ValueError, AttributeError:
+        logger.error(
+            "Некорректный payload успешного платежа: %s",
+            payment.invoice_payload,
         )
-    except AnimeCardsError as error:
-        await callback.answer(error.message, show_alert=True)
         return
 
-    items = await shop_service.get_daily_items(callback.from_user.id)
-    await callback.message.edit_text(
-        daily_shop_text(items),
-        reply_markup=daily_shop_kb(items),
+    price = settings.vip.prices.get(months)
+
+    if (
+        payment_type != "vip"
+        or user_id != message.from_user.id
+        or price is None
+        or payment.currency != "XTR"
+        or payment.total_amount != price
+    ):
+        logger.error(
+            "Несоответствие данных успешного VIP-платежа: "
+            "user=%s payload=%r amount=%s currency=%s",
+            message.from_user.id,
+            payment.invoice_payload,
+            payment.total_amount,
+            payment.currency,
+        )
+        return
+
+    vip = await vip_service.grant_vip(
+        user_id=user_id,
+        months=months,
     )
-    await callback.answer("Покупка успешна")
 
+    logger.info(
+        "VIP оплачен: user=%s months=%s charge_id=%s end_date=%s",
+        user_id,
+        months,
+        payment.telegram_payment_charge_id,
+        vip.end_date,
+    )
 
-@router.callback_query(F.data == "shop_menu")
-async def _(callback: CallbackQuery):
-    await callback.message.answer(SHOP, reply_markup=shop_kb())
-    await callback.answer()
+    await message.answer(
+        f"👑 <b>Поздравляем с покупкой VIP!</b>\n\n"
+        f"Подписка успешно активирована на <b>{months} мес.</b>\n"
+        f"Действует до: <b>{vip.end_date:%d.%m.%Y}</b>\n\n"
+        "Спасибо за поддержку AnimeCards! ❤️"
+    )
